@@ -86,14 +86,16 @@ jobs:
       - name: Setup SSH
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -p ${{ secrets.SSH_PORT }} -t rsa ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          # Write key without CRLF corruption; support OpenSSH ed25519/rsa
+          printf '%s\n' "${{ secrets.SSH_KEY }}" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -T 10 ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
           echo "SSH подготовлен"
 
       - name: Ensure remote dirs exist
         run: |
-          ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa -p ${{ secrets.SSH_PORT }} \
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
             "mkdir -p '${{ secrets.PROJECT_DIR }}/env/frontend' && mkdir -p /opt/backups && chmod 777 /opt/backups && mkdir -p /root/bigs/scripts && touch /var/log/bigs-backup.log && chmod 644 /var/log/bigs-backup.log && touch /var/log/bigs-cleanup.log && chmod 644 /var/log/bigs-cleanup.log"
           echo "Убедились, что каталоги на сервере существуют" >> $GITHUB_STEP_SUMMARY
@@ -102,28 +104,28 @@ jobs:
         run: |
           SSH_OPTS="-o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=6"
           echo "Копируем файлы на сервер"
-          scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} docker-compose.production.yml \
+          scp $SSH_OPTS -i ~/.ssh/deploy_key -P ${{ secrets.SSH_PORT }} docker-compose.production.yml \
               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/docker-compose.production.yml
-          scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} Makefile \
+          scp $SSH_OPTS -i ~/.ssh/deploy_key -P ${{ secrets.SSH_PORT }} Makefile \
               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/Makefile
-          scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} nginx.conf \
+          scp $SSH_OPTS -i ~/.ssh/deploy_key -P ${{ secrets.SSH_PORT }} nginx.conf \
               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/nginx.conf
-          scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} russian-trusted-ca-bundle.pem \
+          scp $SSH_OPTS -i ~/.ssh/deploy_key -P ${{ secrets.SSH_PORT }} russian-trusted-ca-bundle.pem \
               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/russian-trusted-ca-bundle.pem
-          scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} env/frontend/nginx.conf \
+          scp $SSH_OPTS -i ~/.ssh/deploy_key -P ${{ secrets.SSH_PORT }} env/frontend/nginx.conf \
               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/env/frontend/nginx.conf
-          scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} env/frontend/local.conf \
+          scp $SSH_OPTS -i ~/.ssh/deploy_key -P ${{ secrets.SSH_PORT }} env/frontend/local.conf \
               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/env/frontend/local.conf
-          scp -r $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} env/pgsql/ \
+          scp -r $SSH_OPTS -i ~/.ssh/deploy_key -P ${{ secrets.SSH_PORT }} env/pgsql/ \
               "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/env/"
-          scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} scripts/create_backup_cron.sh \
+          scp $SSH_OPTS -i ~/.ssh/deploy_key -P ${{ secrets.SSH_PORT }} scripts/create_backup_cron.sh \
               "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/scripts/create_backup_cron.sh"
-          scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} scripts/server_disk_cleanup.sh \
+          scp $SSH_OPTS -i ~/.ssh/deploy_key -P ${{ secrets.SSH_PORT }} scripts/server_disk_cleanup.sh \
               "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/scripts/server_disk_cleanup.sh"
-          scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} scripts/install_cleanup_cron.sh \
+          scp $SSH_OPTS -i ~/.ssh/deploy_key -P ${{ secrets.SSH_PORT }} scripts/install_cleanup_cron.sh \
               "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/scripts/install_cleanup_cron.sh"
 
-          ssh $SSH_OPTS -i ~/.ssh/id_rsa -p ${{ secrets.SSH_PORT }} \
+          ssh $SSH_OPTS -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
           set -e
           cat > '${{ secrets.PROJECT_DIR }}/.telegram-cleanup.env' << 'ENVEOF'
@@ -171,7 +173,7 @@ jobs:
 
       - name: Disk usage Telegram alert
         run: |
-          DISK_USE=$(ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa -p ${{ secrets.SSH_PORT }} \
+          DISK_USE=$(ssh -o StrictHostKeyChecking=no -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
             "df / | tail -1 | awk '{print \$5}' | tr -d '%'")
           echo "Disk usage: ${DISK_USE}%"
@@ -204,13 +206,14 @@ jobs:
       - name: Setup SSH
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -p ${{ secrets.SSH_PORT }} -t rsa ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          printf '%s\n' "${{ secrets.SSH_KEY }}" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -T 10 ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
 
       - name: docker ps & health
         run: |
-          ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa -p ${{ secrets.SSH_PORT }} \
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
           set -e
           docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
