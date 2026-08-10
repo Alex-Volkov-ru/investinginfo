@@ -85,13 +85,35 @@ jobs:
 
       - name: Setup SSH
         env:
-          SSH_KEY_B64: ${{ secrets.SSH_KEY }}
+          SSH_KEY_SECRET: ${{ secrets.SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
-          # SSH_KEY must be base64 of the private key (one line) to avoid newline corruption
-          printf '%s' "$SSH_KEY_B64" | tr -d '\r\n ' | base64 -d > ~/.ssh/deploy_key
+          KEY_INPUT=$(printf '%s' "$SSH_KEY_SECRET" | tr -d '\r')
+          if [ -z "$KEY_INPUT" ]; then
+            echo "SSH_KEY secret is empty"
+            exit 1
+          fi
+          echo "SSH_KEY length: ${#KEY_INPUT}"
+          if printf '%s' "$KEY_INPUT" | grep -q 'BEGIN.*PRIVATE KEY'; then
+            printf '%s\n' "$KEY_INPUT" > ~/.ssh/deploy_key
+          else
+            CLEAN=$(printf '%s' "$KEY_INPUT" | tr -d '\n ')
+            PAD=$((4 - ${#CLEAN} % 4))
+            if [ "$PAD" -lt 4 ]; then
+              CLEAN="${CLEAN}$(printf '=%.0s' $(seq 1 $PAD))"
+            fi
+            if ! printf '%s' "$CLEAN" | openssl base64 -d -A > ~/.ssh/deploy_key 2>/dev/null; then
+              printf '%s' "$CLEAN" | base64 --ignore-garbage -d > ~/.ssh/deploy_key
+            fi
+          fi
           chmod 600 ~/.ssh/deploy_key
-          ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null
+          if ! ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null 2>&1; then
+            echo "SSH_KEY invalid. Paste either:"
+            echo "  1) one-line base64 from C:\\Users\\qweas\\.ssh\\bigs_ci.b64 (532 chars), or"
+            echo "  2) full OpenSSH private key from C:\\Users\\qweas\\.ssh\\bigs_ci"
+            echo "Decoded key size: $(wc -c < ~/.ssh/deploy_key) bytes"
+            exit 1
+          fi
           ssh-keyscan -p "${{ secrets.SSH_PORT }}" -T 10 "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
           echo "SSH подготовлен"
 
@@ -207,10 +229,22 @@ jobs:
     steps:
       - name: Setup SSH
         env:
-          SSH_KEY_B64: ${{ secrets.SSH_KEY }}
+          SSH_KEY_SECRET: ${{ secrets.SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s' "$SSH_KEY_B64" | tr -d '\r\n ' | base64 -d > ~/.ssh/deploy_key
+          KEY_INPUT=$(printf '%s' "$SSH_KEY_SECRET" | tr -d '\r')
+          if printf '%s' "$KEY_INPUT" | grep -q 'BEGIN.*PRIVATE KEY'; then
+            printf '%s\n' "$KEY_INPUT" > ~/.ssh/deploy_key
+          else
+            CLEAN=$(printf '%s' "$KEY_INPUT" | tr -d '\n ')
+            PAD=$((4 - ${#CLEAN} % 4))
+            if [ "$PAD" -lt 4 ]; then
+              CLEAN="${CLEAN}$(printf '=%.0s' $(seq 1 $PAD))"
+            fi
+            if ! printf '%s' "$CLEAN" | openssl base64 -d -A > ~/.ssh/deploy_key 2>/dev/null; then
+              printf '%s' "$CLEAN" | base64 --ignore-garbage -d > ~/.ssh/deploy_key
+            fi
+          fi
           chmod 600 ~/.ssh/deploy_key
           ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null
           ssh-keyscan -p "${{ secrets.SSH_PORT }}" -T 10 "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
