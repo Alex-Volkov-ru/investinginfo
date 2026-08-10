@@ -104,8 +104,13 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SQL_POOL_SIZE: ${SQL_POOL_SIZE:-3}
       SQL_MAX_OVERFLOW: ${SQL_MAX_OVERFLOW:-5}
+      SSL_CERT_FILE: /etc/ssl/russian-trusted-ca-bundle.pem
+      REQUESTS_CA_BUNDLE: /etc/ssl/russian-trusted-ca-bundle.pem
+      CURL_CA_BUNDLE: /etc/ssl/russian-trusted-ca-bundle.pem
+      GRPC_DEFAULT_SSL_ROOTS_FILE_PATH: /etc/ssl/russian-trusted-ca-bundle.pem
     volumes:
       - /opt/backups:/opt/backups
+      - ./russian-trusted-ca-bundle.pem:/etc/ssl/russian-trusted-ca-bundle.pem:ro
     command: ["/app/start.sh"]
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/health/ping || exit 1"]

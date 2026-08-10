@@ -108,6 +108,8 @@ jobs:
               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/Makefile
           scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} nginx.conf \
               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/nginx.conf
+          scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} russian-trusted-ca-bundle.pem \
+              ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/russian-trusted-ca-bundle.pem
           scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} env/frontend/nginx.conf \
               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.PROJECT_DIR }}/env/frontend/nginx.conf
           scp $SSH_OPTS -i ~/.ssh/id_rsa -P ${{ secrets.SSH_PORT }} env/frontend/local.conf \
@@ -223,7 +225,7 @@ jobs:
           fi
 
           for i in $(seq 1 20); do
-            if curl -fsS https://avolkovshop.ru/api/health/ping | grep -q '"status":"ok"'; then
+            if curl -fsSk https://avolkovshop.ru/api/health/ping | grep -q '"status":"ok"'; then
               break
             fi
             if [ "$i" -eq 20 ]; then
@@ -234,7 +236,7 @@ jobs:
             fi
             sleep 3
           done
-          curl -fsS -o /dev/null https://avolkovshop.ru/
+          curl -fsSk -o /dev/null https://avolkovshop.ru/
           df -h /
           EOF
           echo "Проверка контейнеров и API выполнена" >> $GITHUB_STEP_SUMMARY
