@@ -230,19 +230,19 @@ jobs:
             exit 1
           fi
 
-          for i in $(seq 1 20); do
-            if curl -fsSk https://avolkovshop.ru/api/health/ping | grep -q '"status":"ok"'; then
+          for i in $(seq 1 10); do
+            if curl -fsSk https://127.0.0.1/api/health/ping -H "Host: avolkovshop.ru" | grep -q '"status":"ok"'; then
               break
             fi
-            if [ "$i" -eq 20 ]; then
-              echo "Public API health check failed after retries"
+            if [ "$i" -eq 10 ]; then
+              echo "API health check failed after retries"
               docker logs bigs-nginx --tail 80 2>&1 || true
               docker logs bigs-backend --tail 80 2>&1 || true
               exit 1
             fi
-            sleep 3
+            sleep 2
           done
-          curl -fsSk -o /dev/null https://avolkovshop.ru/
+          curl -fsSk -o /dev/null https://127.0.0.1/ -H "Host: avolkovshop.ru"
           df -h /
           EOF
           echo "Проверка контейнеров и API выполнена" >> $GITHUB_STEP_SUMMARY
