@@ -7,7 +7,7 @@ API эндпоинты для управления бэкапами базы д�
 from __future__ import annotations
 
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status, BackgroundTasks
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -249,6 +249,59 @@ async def delete_backup(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Не удалось удалить бэкап: {str(e)}"
         )
+
+
+@router.post("/upload", response_model=BackupCreateResponse)
+async def upload_backup(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    apply: bool = Form(False),
+    user: User = Depends(get_staff_user),
+):
+    """
+    Загружает дамп .sql или .sql.gz и, если apply=true, восстанавливает из него базу.
+    Имя на диске назначает сервер. Требует прав администратора.
+    """
+    raw = await file.read()
+    try:
+        saved = backup_manager.save_uploaded_backup(file.filename or "", raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.error("Ошибка сохранения загруженного бэкапа: %s", exc, exc_info=True)
+        raise HTTPException(status_code=500, detail="Не удалось сохранить файл бэкапа") from exc
+
+    if not apply:
+        return BackupCreateResponse(
+            success=True,
+            message=f"Файл сохранён как {saved['filename']}. Его можно применить из списка.",
+            backup=BackupInfo(**saved),
+        )
+
+    filename = saved["filename"]
+    logger.warning("Администратор %s применяет загруженный бэкап %s", user.email, filename)
+
+    def _restore_uploaded() -> None:
+        try:
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                loop.run_until_complete(backup_manager.restore_backup(filename, drop_existing=True))
+                logger.info("Загруженный бэкап %s применён", filename)
+            finally:
+                loop.close()
+        except Exception as exc:
+            logger.error("Ошибка применения загруженного бэкапа: %s", exc, exc_info=True)
+
+    background_tasks.add_task(_restore_uploaded)
+    return BackupCreateResponse(
+        success=True,
+        message=(
+            f"Файл сохранён как {filename}. Восстановление запущено и заменит текущие данные. "
+            "Через минуту обновите страницу и войдите снова."
+        ),
+        backup=BackupInfo(**saved),
+    )
 
 
 @router.post("/restore", response_model=BackupRestoreResponse)

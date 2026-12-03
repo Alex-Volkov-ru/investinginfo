@@ -29,7 +29,7 @@ services:
       timeout: 5s
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     networks: [portfolio-net]
     logging:
       driver: "json-file"
@@ -94,8 +94,14 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://bigs-redis:6379/0}
       BACKUP_DIR: ${BACKUP_DIR:-/app/backups}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      SSL_CERT_FILE: /etc/ssl/russian-trusted-ca-bundle.pem
+      REQUESTS_CA_BUNDLE: /etc/ssl/russian-trusted-ca-bundle.pem
+      CURL_CA_BUNDLE: /etc/ssl/russian-trusted-ca-bundle.pem
+      GRPC_DEFAULT_SSL_ROOTS_FILE_PATH: /etc/ssl/russian-trusted-ca-bundle.pem
     volumes:
       - ./backups:/app/backups
+      - ./app:/app/app
+      - ./russian-trusted-ca-bundle.pem:/etc/ssl/russian-trusted-ca-bundle.pem:ro
     command: >
       uvicorn app.backend.main:app
       --host 0.0.0.0 --port 8000
@@ -108,7 +114,7 @@ services:
       retries: 3
       start_period: 15s
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     restart: always
     networks: [portfolio-net]
     logging:
@@ -124,10 +130,10 @@ services:
     environment:
       TZ: ${TZ:-Europe/Moscow}
     volumes:
-      - ./app/frontend-react:/app/app/frontend-react
+      - ./app/frontend-react:/app
       - /app/node_modules
     ports:
-      - "${FRONTEND_DEV_PORT:-5173}:5173"
+      - "127.0.0.1:${FRONTEND_DEV_PORT:-5173}:5173"
     depends_on:
       - backend
     restart: unless-stopped
@@ -148,7 +154,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "${APP_PORT:-8080}:80"
+      - "127.0.0.1:${APP_PORT:-8080}:80"
     restart: unless-stopped
     networks: [portfolio-net]
     logging:

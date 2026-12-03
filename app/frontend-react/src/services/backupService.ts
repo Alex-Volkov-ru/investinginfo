@@ -69,6 +69,23 @@ export const backupService = {
     return res.data;
   },
 
+  async upload(file: File, apply: boolean): Promise<BackupCreateResponse> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('apply', apply ? 'true' : 'false');
+    const res = await apiClient.post<BackupCreateResponse>('/backups/upload', form, {
+      transformRequest: [
+        (data, headers) => {
+          if (headers) {
+            delete headers['Content-Type'];
+          }
+          return data;
+        },
+      ],
+    });
+    return res.data;
+  },
+
   async restore(filename: string, drop_existing: boolean): Promise<BackupRestoreResponse> {
     const res = await apiClient.post<BackupRestoreResponse>('/backups/restore', { filename, drop_existing });
     return res.data;

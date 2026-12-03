@@ -19,11 +19,13 @@ export const Layout: React.FC = () => {
   const [profileOpen, setProfileOpen] = useState(false);
   const [editField, setEditField] = useState<'name' | 'email' | null>(null);
   const [editValue, setEditValue] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
 
   const openEdit = (field: 'name' | 'email') => {
     setEditField(field);
     setEditValue(field === 'name' ? (user?.full_name || '') : (user?.email || ''));
+    setCurrentPassword('');
     setProfileOpen(false);
   };
 
@@ -31,12 +33,14 @@ export const Layout: React.FC = () => {
     if (savingProfile) return;
     setEditField(null);
     setEditValue('');
+    setCurrentPassword('');
   };
 
   const handleSaveProfile = async () => {
     if (!editField || !user) return;
     const value = editValue.trim();
     if (!value) return;
+    if (editField === 'email' && !currentPassword) return;
     setSavingProfile(true);
     try {
       if (editField === 'name') {
@@ -44,7 +48,7 @@ export const Layout: React.FC = () => {
         updateUser({ full_name: updated.full_name });
         toast.success('Имя обновлено');
       } else {
-        const updated = await userService.updateEmail(value);
+        const updated = await userService.updateEmail(value, currentPassword);
         updateUser({ email: updated.email });
         toast.success('Почта обновлена');
       }
@@ -280,6 +284,20 @@ export const Layout: React.FC = () => {
                   autoFocus
                 />
               </div>
+              {editField === 'email' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Текущий пароль
+                  </label>
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                  />
+                </div>
+              )}
               <div className="flex justify-end space-x-2 pt-2">
                 <button
                   type="button"
@@ -293,7 +311,7 @@ export const Layout: React.FC = () => {
                   type="button"
                   className="btn btn-primary text-sm"
                   onClick={handleSaveProfile}
-                  disabled={savingProfile || !editValue.trim()}
+                  disabled={savingProfile || !editValue.trim() || (editField === 'email' && !currentPassword)}
                 >
                   {savingProfile ? 'Сохранение...' : 'Сохранить'}
                 </button>

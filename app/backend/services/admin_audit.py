@@ -14,6 +14,7 @@ def log_admin_action(
     action: str,
     target_user_id: Optional[int] = None,
     details: Optional[dict[str, Any]] = None,
+    commit: bool = True,
 ) -> None:
     entry = AdminAuditLog(
         admin_id=admin.id,
@@ -22,4 +23,5 @@ def log_admin_action(
         details=details,
     )
     db.add(entry)
-    db.commit()
+    if commit:
+        db.commit()

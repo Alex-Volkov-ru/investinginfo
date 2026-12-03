@@ -4,10 +4,10 @@ from fastapi import Request
 
 
 def client_ip(request: Request) -> str:
-    """Client IP with optional X-Forwarded-For from reverse proxy."""
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """Client IP from nginx X-Real-IP ($remote_addr). Ignore client-supplied X-Forwarded-For."""
+    real_ip = (request.headers.get("X-Real-IP") or "").strip()
+    if real_ip:
+        return real_ip
     if request.client and request.client.host:
         return request.client.host
     return "unknown"

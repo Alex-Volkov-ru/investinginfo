@@ -8,11 +8,12 @@ from pydantic import BaseModel, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from app.backend.core.auth import get_current_user, get_staff_user
-from app.backend.core.security import encrypt_token
+from app.backend.core.security import encrypt_token, verify_password
 from app.backend.core.constants import (
     ERROR_USER_NOT_FOUND,
     HTTP_404_NOT_FOUND,
     HTTP_400_BAD_REQUEST,
+    HTTP_401_UNAUTHORIZED,
     ERROR_USER_EXISTS,
     HTTP_409_CONFLICT,
 )
@@ -65,6 +66,16 @@ class UserNameUpdateIn(BaseModel):
 
 
 class UserEmailUpdateIn(BaseModel):
+    email: str
+    current_password: str
+
+    @field_validator("email")
+    @classmethod
+    def email_valid(cls, v: str) -> str:
+        return validate_email(v)
+
+
+class AdminEmailUpdateIn(BaseModel):
     email: str
 
     @field_validator("email")
@@ -137,6 +148,8 @@ def update_name(payload: UserNameUpdateIn, user: User = Depends(get_current_user
 
 @router.put("/me/email", response_model=UserMeOut)
 def update_email(payload: UserEmailUpdateIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(HTTP_401_UNAUTHORIZED, "Неверный пароль")
     existing = db.query(User).filter(User.email == payload.email, User.id != user.id).first()
     if existing:
         raise HTTPException(HTTP_409_CONFLICT, ERROR_USER_EXISTS)
@@ -239,7 +252,7 @@ def admin_update_name(
 @router.put("/{user_id}/email", response_model=UserListOut)
 def admin_update_email(
     user_id: int,
-    payload: UserEmailUpdateIn,
+    payload: AdminEmailUpdateIn,
     admin: User = Depends(get_staff_user),
     db: Session = Depends(get_db),
 ):

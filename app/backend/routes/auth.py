@@ -3,13 +3,15 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, field_validator
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from app.backend.core.security import verify_password, hash_password, encrypt_token
 from app.backend.core.auth import create_access_token
+from app.backend.core.cache import rate_limit
+from app.backend.core.request_utils import client_ip
 from app.backend.core.constants import (
     PHONE_PATTERN,
     ERROR_PHONE_FORMAT,
@@ -18,6 +20,10 @@ from app.backend.core.constants import (
     ERROR_SERVICE_LOGIN_EXISTS,
     HTTP_401_UNAUTHORIZED,
     HTTP_409_CONFLICT,
+    LOGIN_RATE_LIMIT,
+    LOGIN_RATE_WINDOW_SEC,
+    REGISTER_RATE_LIMIT,
+    REGISTER_RATE_WINDOW_SEC,
 )
 from app.backend.core.validators import validate_email, validate_password, validate_service_login
 from app.backend.db.session import get_db
@@ -124,7 +130,13 @@ class LoginOut(BaseModel):
 
 
 @router.post("/login", response_model=LoginOut)
-async def login(payload: LoginIn, db: Session = Depends(get_db)):
+async def login(payload: LoginIn, request: Request, db: Session = Depends(get_db)):
+    await rate_limit(
+        f"login:{client_ip(request)}",
+        limit=LOGIN_RATE_LIMIT,
+        window_sec=LOGIN_RATE_WINDOW_SEC,
+        fail_closed=True,
+    )
     normalized_email = payload.email.strip().lower()
     user = db.query(User).filter(func.lower(User.email) == normalized_email).first()
     if not user or not verify_password(payload.password, user.password_hash):
@@ -146,7 +158,13 @@ async def login(payload: LoginIn, db: Session = Depends(get_db)):
 
 
 @router.post("/register", response_model=LoginOut)
-async def register(payload: RegisterIn, db: Session = Depends(get_db)):
+async def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db)):
+    await rate_limit(
+        f"register:{client_ip(request)}",
+        limit=REGISTER_RATE_LIMIT,
+        window_sec=REGISTER_RATE_WINDOW_SEC,
+        fail_closed=True,
+    )
     normalized_email = payload.email.strip().lower()
     existing_user = db.query(User).filter(func.lower(User.email) == normalized_email).first()
     if existing_user:

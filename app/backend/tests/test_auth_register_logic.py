@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException
@@ -25,9 +25,10 @@ async def test_register_rejects_taken_service_login(monkeypatch):
         phone=None,
         tinkoff_token=None,
     )
+    monkeypatch.setattr(auth_routes, "rate_limit", AsyncMock())
 
     with pytest.raises(HTTPException) as exc:
-        await auth_routes.register(payload, db=db)
+        await auth_routes.register(payload, MagicMock(), db=db)
 
     assert exc.value.status_code == HTTP_409_CONFLICT
     assert exc.value.detail == ERROR_SERVICE_LOGIN_EXISTS

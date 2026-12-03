@@ -33,7 +33,7 @@ COPY ./app /app/app
 COPY ./env/backend/start.sh /app/start.sh
 RUN chmod +x /app/start.sh
 
-RUN useradd -ms /bin/bash appuser
+RUN groupadd --gid 1000 appuser && useradd --uid 1000 --gid 1000 --create-home --shell /bin/bash appuser
 USER appuser
 
 EXPOSE 8000

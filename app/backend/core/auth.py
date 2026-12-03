@@ -44,6 +44,9 @@ def get_current_user(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=HTTP_401_UNAUTHORIZED, detail=ERROR_USER_NOT_FOUND)
+    imp_by = payload.get("imp_by")
+    if imp_by is not None:
+        object.__setattr__(user, "impersonated_by", int(imp_by))
     return user
 
 def get_staff_user(
@@ -53,6 +56,8 @@ def get_staff_user(
     Dependency для проверки административных прав.
     Используется в эндпоинтах, доступных только администраторам.
     """
+    if getattr(user, "impersonated_by", None):
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=ERROR_ACCESS_DENIED)
     if not user.is_staff:
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=ERROR_ACCESS_DENIED)
     return user

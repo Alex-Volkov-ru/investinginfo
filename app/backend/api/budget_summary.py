@@ -28,7 +28,7 @@ from app.backend.models.budget import (
     BudgetAccount,
     BudgetCategory,
 )
-from app.backend.services.budget_excel import build_budget_excel_bytes
+from app.backend.services.budget_excel import build_budget_excel_bytes, exclusive_occurred_end
 
 router = APIRouter(prefix="/budget/summary", tags=["budget: summary"])
 
@@ -70,8 +70,9 @@ class YearSummaryOut(BaseModel):
 
 def _dates(from_: Optional[str], to: Optional[str]):
     """
-    Возвращает (d1, d2) — обе даты включительно.
+    Возвращает (d1, d2) — календарные даты, обе включительно.
     Если date_to не задан, d2 = последний день месяца d1.
+    Для occurred_at верхняя граница исключающая: occurred_at < exclusive_occurred_end(d2).
     """
     if from_:
         d1 = date.fromisoformat(from_)
@@ -107,6 +108,7 @@ def month_summary(
     user: User = Depends(get_current_user),
 ):
     d1, d2 = _dates(date_from, date_to)
+    d2_exclusive = exclusive_occurred_end(d2)
 
     # Загружаем транзакции и расшифровываем суммы на уровне приложения
     income_txs = db.scalars(
@@ -115,7 +117,7 @@ def month_summary(
             BudgetTransaction.user_id == user.id,
             BudgetTransaction.type == TRANSACTION_TYPE_INCOME,
             BudgetTransaction.occurred_at >= d1,
-            BudgetTransaction.occurred_at <= d2,
+            BudgetTransaction.occurred_at < d2_exclusive,
         )
     ).all()
     income = sum(_get_decrypted_amount(tx) for tx in income_txs)
@@ -126,7 +128,7 @@ def month_summary(
             BudgetTransaction.user_id == user.id,
             BudgetTransaction.type == TRANSACTION_TYPE_EXPENSE,
             BudgetTransaction.occurred_at >= d1,
-            BudgetTransaction.occurred_at <= d2,
+            BudgetTransaction.occurred_at < d2_exclusive,
         )
     ).all()
     expense = sum(_get_decrypted_amount(tx) for tx in expense_txs)
@@ -140,7 +142,7 @@ def month_summary(
             BudgetTransaction.type == TRANSACTION_TYPE_TRANSFER,
             BudgetAccount.is_savings.is_(True),
             BudgetTransaction.occurred_at >= d1,
-            BudgetTransaction.occurred_at <= d2,
+            BudgetTransaction.occurred_at < d2_exclusive,
         )
     ).all()
     savings_in = sum(_get_decrypted_amount(tx) for tx in savings_txs)
@@ -156,7 +158,7 @@ def month_summary(
             BudgetTransaction.user_id == user.id,
             BudgetTransaction.type == TRANSACTION_TYPE_TRANSFER,
             BudgetTransaction.occurred_at >= d1,
-            BudgetTransaction.occurred_at <= d2,
+            BudgetTransaction.occurred_at < d2_exclusive,
         )
     ).all()
     
@@ -197,6 +199,7 @@ def charts(
     user: User = Depends(get_current_user),
 ):
     d1, d2 = _dates(date_from, date_to)
+    d2_exclusive = exclusive_occurred_end(d2)
 
     # Загружаем транзакции с категориями и расшифровываем суммы
     income_txs = db.scalars(
@@ -206,7 +209,7 @@ def charts(
             BudgetTransaction.user_id == user.id,
             BudgetTransaction.type == TRANSACTION_TYPE_INCOME,
             BudgetTransaction.occurred_at >= d1,
-            BudgetTransaction.occurred_at <= d2,
+            BudgetTransaction.occurred_at < d2_exclusive,
         )
     ).all()
     
@@ -224,7 +227,7 @@ def charts(
             BudgetTransaction.user_id == user.id,
             BudgetTransaction.type == TRANSACTION_TYPE_EXPENSE,
             BudgetTransaction.occurred_at >= d1,
-            BudgetTransaction.occurred_at <= d2,
+            BudgetTransaction.occurred_at < d2_exclusive,
         )
     ).all()
     
@@ -242,7 +245,7 @@ def charts(
             BudgetTransaction.user_id == user.id,
             BudgetTransaction.type == TRANSACTION_TYPE_EXPENSE,
             BudgetTransaction.occurred_at >= d1,
-            BudgetTransaction.occurred_at <= d2,
+            BudgetTransaction.occurred_at < d2_exclusive,
         )
     ).all()
     
@@ -268,6 +271,7 @@ def year_summary(
     """Годовая статистика: доходы, расходы, категории, данные по месяцам."""
     d1 = date(year, 1, 1)
     d2 = date(year, 12, 31)
+    d2_exclusive = exclusive_occurred_end(d2)
 
     # Загружаем все транзакции за год и расшифровываем суммы
     all_txs = db.scalars(
@@ -275,7 +279,7 @@ def year_summary(
         .where(
             BudgetTransaction.user_id == user.id,
             BudgetTransaction.occurred_at >= d1,
-            BudgetTransaction.occurred_at <= d2,
+            BudgetTransaction.occurred_at < d2_exclusive,
         )
     ).all()
 

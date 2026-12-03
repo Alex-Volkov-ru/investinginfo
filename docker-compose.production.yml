@@ -40,7 +40,7 @@ services:
       timeout: 5s
     restart: unless-stopped
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     networks: [portfolio-net]
     logging:
       driver: "json-file"
@@ -92,6 +92,8 @@ services:
       flyway:
         condition: service_completed_successfully
     environment:
+      ENVIRONMENT: production
+      DEBUG: "false"
       DATABASE_URL: ${DATABASE_URL}
       SECRET_KEY: ${SECRET_KEY}
       ALGORITHM: ${ALGORITHM}
@@ -119,7 +121,7 @@ services:
       retries: 3
       start_period: 15s
     ports:
-      - "8001:8000"
+      - "127.0.0.1:8001:8000"
     restart: always
     networks: [portfolio-net]
     logging:

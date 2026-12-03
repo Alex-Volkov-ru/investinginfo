@@ -15,6 +15,7 @@ from app.backend.core.constants import (
     CATEGORY_KIND_MAX_LENGTH,
     ERROR_CATEGORY_NOT_FOUND,
     ERROR_CATEGORY_EXISTS,
+    HTTP_400_BAD_REQUEST,
     HTTP_404_NOT_FOUND,
     HTTP_409_CONFLICT,
 )
@@ -43,7 +44,29 @@ class CategoryCreate(BaseModel):
 
 class CategoryUpdate(BaseModel):
     name: Optional[NameStr] = None
+    parent_id: Optional[int] = None
     monthly_limit: Optional[float] = None
+
+
+def _ensure_parent(
+    db: Session,
+    user_id: int,
+    parent_id: Optional[int],
+    category_id: Optional[int] = None,
+) -> None:
+    """Родитель должен существовать у того же пользователя и не быть самой категорией."""
+    if parent_id is None:
+        return
+    if category_id is not None and parent_id == category_id:
+        raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail="Некорректная родительская категория")
+    owns_parent = db.execute(
+        select(BudgetCategory.id).where(
+            BudgetCategory.id == parent_id,
+            BudgetCategory.user_id == user_id,
+        )
+    ).scalar_one_or_none()
+    if owns_parent is None:
+        raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail="Некорректная родительская категория")
 
 @router.get("", response_model=List[CategoryOut])
 def list_categories(
@@ -82,6 +105,8 @@ def create_category(
     if exists:
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=ERROR_CATEGORY_EXISTS)
 
+    _ensure_parent(db, user.id, payload.parent_id)
+
     cat = BudgetCategory(
         user_id=user.id,
         kind=payload.kind,
@@ -112,6 +137,9 @@ def update_category(
 
     if payload.name is not None:
         cat.name = payload.name
+    if "parent_id" in payload.model_fields_set and payload.parent_id != cat.parent_id:
+        _ensure_parent(db, user.id, payload.parent_id, category_id=cat.id)
+        cat.parent_id = payload.parent_id
     if payload.monthly_limit is not None:
         cat.monthly_limit = payload.monthly_limit
 

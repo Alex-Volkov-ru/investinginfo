@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import List, Optional
 import datetime as dt
+import logging
 import math
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -27,6 +28,8 @@ from app.backend.core.constants import (
 )
 from app.backend.models.user import User
 from app.backend.models.budget import ObligationBlock, ObligationPayment
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/budget/obligation-blocks", tags=["budget:obligation-blocks"])
 
@@ -412,11 +415,16 @@ def save_block(
         db.commit()
         db.refresh(block)
         return _block_to_dto(block)
-    except Exception as e:
+    except HTTPException:
+        with db.no_autoflush:
+            pending = bool(db.new or db.dirty or db.deleted)
+        if pending:
+            db.rollback()
+        raise
+    except Exception:
+        logger.exception("Ошибка при сохранении блока")
         db.rollback()
-        import traceback
-        error_detail = f"{type(e).__name__}: {str(e)}\n{traceback.format_exc()}"
-        raise HTTPException(status_code=500, detail=f"Ошибка при сохранении блока: {error_detail}")
+        raise HTTPException(status_code=500, detail="Ошибка при сохранении блока")
 
 @router.delete("/{block_id}")
 def delete_block(block_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):

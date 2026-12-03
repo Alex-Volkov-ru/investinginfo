@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { backupService, BackupInfo } from '../services/backupService';
@@ -38,6 +38,9 @@ const AdminPage = () => {
   const [savingEdit, setSavingEdit] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState<number | null>(null);
   const [backupMenuOpen, setBackupMenuOpen] = useState<string | null>(null);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
   const [selectedUser, setSelectedUser] = useState<UserListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UserListItem | null>(null);
   const [selectedUserIds, setSelectedUserIds] = useState<Set<number>>(new Set());
@@ -107,6 +110,41 @@ const AdminPage = () => {
     } catch {
       // handled by interceptor
     }
+  };
+
+  const onUploadAndApply = () => {
+    const file = uploadFile;
+    if (!file) {
+      toast.error('Выберите файл .sql или .sql.gz');
+      return;
+    }
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith('.sql') && !lower.endsWith('.sql.gz')) {
+      toast.error('Нужен файл .sql или .sql.gz');
+      return;
+    }
+    setConfirm({
+      isOpen: true,
+      title: 'Применить загруженный бэкап',
+      message: `Файл «${file.name}» заменит текущие данные в базе. После восстановления может понадобиться войти снова.`,
+      confirmText: 'Загрузить и применить',
+      confirmButtonClass: 'btn-danger',
+      onConfirm: async () => {
+        setConfirm((c) => ({ ...c, isOpen: false }));
+        setUploading(true);
+        try {
+          const res = await backupService.upload(file, true);
+          toast.success(res.message || 'Восстановление запущено');
+          setUploadFile(null);
+          if (uploadInputRef.current) uploadInputRef.current.value = '';
+          setTimeout(() => void loadBackups(), 1500);
+        } catch {
+          // interceptor
+        } finally {
+          setUploading(false);
+        }
+      },
+    });
   };
 
   const onRestore = async (filename: string) => {
@@ -338,6 +376,31 @@ const AdminPage = () => {
                 title="Создать новый бэкап базы данных"
               >
                 Создать бэкап
+              </button>
+            </div>
+          </div>
+
+          <div className="mb-4 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-3 md:p-4">
+            <div className="text-sm font-medium text-gray-900 dark:text-gray-100">Загрузить бэкап</div>
+            <p className="mt-1 text-xs md:text-sm text-gray-600 dark:text-gray-400">
+              Файл .sql или .sql.gz. Применение заменит текущие данные базы содержимым этого дампа.
+            </p>
+            <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2">
+              <input
+                ref={uploadInputRef}
+                type="file"
+                accept=".sql,.gz,application/gzip,application/sql"
+                aria-label="Файл бэкапа"
+                className="block w-full text-xs md:text-sm text-gray-700 dark:text-gray-200 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-xs file:font-medium dark:file:bg-gray-700"
+                onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)}
+              />
+              <button
+                type="button"
+                className="btn btn-danger w-full sm:w-auto text-xs md:text-sm whitespace-nowrap"
+                onClick={onUploadAndApply}
+                disabled={loading || uploading || !uploadFile}
+              >
+                {uploading ? 'Загрузка...' : 'Загрузить и применить'}
               </button>
             </div>
           </div>

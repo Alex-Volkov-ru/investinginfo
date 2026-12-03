@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from io import BytesIO
 
@@ -20,6 +20,19 @@ from app.backend.core.constants import (
 from app.backend.core.security import decrypt_amount
 from app.backend.models.budget import BudgetAccount, BudgetCategory, BudgetTransaction
 from app.backend.models.user import User
+
+def exclusive_occurred_end(end: date | datetime) -> date | datetime:
+    """Исключающая верхняя граница для occurred_at: календарный день end входит в период.
+
+    Сравнение: occurred_at < exclusive_occurred_end(end).
+    date и datetime не в конце суток сдвигаются на один день.
+    datetime с time.max уже покрывает этот день — берём полночь следующих суток,
+    без ещё одного +1 день.
+    """
+    if isinstance(end, datetime) and end.time() == time.max:
+        return datetime.combine(end.date() + timedelta(days=1), time.min, tzinfo=end.tzinfo)
+    return end + timedelta(days=1)
+
 
 MONTHS_RU = (
     "",
@@ -508,7 +521,10 @@ def _sheet_analytics(
 
     row = day_start + 1
     day = d1
-    while day <= d2:
+    period_end = exclusive_occurred_end(d2)
+    if isinstance(period_end, datetime):
+        period_end = period_end.date()
+    while day < period_end:
         income = by_day_income.get(day, Decimal("0"))
         expense = by_day_expense.get(day, Decimal("0"))
         delta = income - expense
@@ -539,13 +555,14 @@ def build_budget_excel_bytes(
         c.id: c for c in db.scalars(select(BudgetCategory).where(BudgetCategory.user_id == user.id)).all()
     }
 
+    period_end = exclusive_occurred_end(d2)
     period_txs = list(
         db.scalars(
             select(BudgetTransaction)
             .where(
                 BudgetTransaction.user_id == user.id,
                 BudgetTransaction.occurred_at >= d1,
-                BudgetTransaction.occurred_at <= d2,
+                BudgetTransaction.occurred_at < period_end,
             )
             .order_by(BudgetTransaction.occurred_at.asc(), BudgetTransaction.id.asc())
         ).all()
@@ -556,7 +573,7 @@ def build_budget_excel_bytes(
             select(BudgetTransaction)
             .where(
                 BudgetTransaction.user_id == user.id,
-                BudgetTransaction.occurred_at <= d2,
+                BudgetTransaction.occurred_at < period_end,
             )
             .order_by(BudgetTransaction.occurred_at.asc(), BudgetTransaction.id.asc())
         ).all()

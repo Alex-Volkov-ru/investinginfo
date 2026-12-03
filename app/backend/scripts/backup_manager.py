@@ -8,6 +8,7 @@ import os
 import gzip
 import shutil
 import asyncio
+import io
 import json
 import re
 from datetime import datetime, timedelta
@@ -21,6 +22,57 @@ from app.backend.core.config import get_settings
 logger = logging.getLogger(__name__)
 
 _BACKUP_FILENAME_RE = re.compile(r"^backup_\d{8}_\d{6}\.sql(\.gz)?$")
+_MAX_UPLOAD_BYTES = 200 * 1024 * 1024
+_SQL_MARKERS = (
+    b"PostgreSQL database dump",
+    b"CREATE ",
+    b"COPY ",
+    b"SET ",
+    b"--",
+)
+
+
+def _skip_restore_line(line: str) -> bool:
+    """pg_dump 17 пишет команды, которые psql 16 не выполняет."""
+    stripped = line.lstrip()
+    return (
+        stripped.startswith("\\restrict")
+        or stripped.startswith("\\unrestrict")
+        or stripped.startswith("SET transaction_timeout")
+    )
+
+
+def inspect_backup_upload(filename: str, data: bytes) -> str:
+    """Проверяет, что загружен дамп .sql или .sql.gz. Возвращает расширение."""
+    lower = (filename or "").lower()
+    if lower.endswith(".sql.gz"):
+        ext = ".sql.gz"
+    elif lower.endswith(".sql"):
+        ext = ".sql"
+    else:
+        raise ValueError("Нужен файл .sql или .sql.gz")
+    if not data:
+        raise ValueError("Файл пустой")
+    if len(data) > _MAX_UPLOAD_BYTES:
+        raise ValueError("Файл больше 200 МБ")
+
+    if ext == ".sql.gz":
+        if not data.startswith(b"\x1f\x8b"):
+            raise ValueError("Файл не является gzip")
+        try:
+            with gzip.GzipFile(fileobj=io.BytesIO(data)) as gz:
+                sample = gz.read(4096)
+        except (OSError, EOFError, gzip.BadGzipFile) as exc:
+            raise ValueError("Не удалось прочитать gzip") from exc
+    else:
+        if b"\x00" in data[:512]:
+            raise ValueError("Файл не похож на SQL")
+        sample = data[:4096]
+
+    head = sample.lstrip()
+    if not head or not any(marker in head for marker in _SQL_MARKERS):
+        raise ValueError("В файле не найден дамп PostgreSQL")
+    return ext
 
 
 def validate_backup_filename(filename: str) -> str:
@@ -56,6 +108,48 @@ class BackupManager:
         self._parse_database_url()
         
         self._restore_lock = None
+
+    def save_uploaded_backup(self, original_name: str, data: bytes) -> Dict[str, any]:
+        """Сохраняет загруженный дамп под безопасным именем backup_YYYYMMDD_HHMMSS."""
+        ext = inspect_backup_upload(original_name, data)
+        stamp = datetime.now()
+        stored_name = ""
+        for _ in range(120):
+            candidate = stamp.strftime("backup_%Y%m%d_%H%M%S") + ext
+            if not (self.backup_dir / candidate).exists():
+                stored_name = candidate
+                break
+            stamp += timedelta(seconds=1)
+        if not stored_name:
+            raise RuntimeError("Не удалось подобрать имя файла бэкапа")
+
+        target = self._safe_backup_path(stored_name)
+        temporary = target.with_suffix(target.suffix + ".part")
+        temporary.write_bytes(data)
+        os.replace(temporary, target)
+        try:
+            os.chmod(target, 0o640)
+        except OSError:
+            pass
+
+        metadata = {
+            "filename": stored_name,
+            "created_at": datetime.now().isoformat(),
+            "size_bytes": len(data),
+            "size_mb": round(len(data) / (1024 * 1024), 2),
+            "compressed": ext == ".sql.gz",
+            "uploaded_as": Path(original_name).name,
+        }
+        metadata_path = self.backup_dir / self._get_metadata_filename(stored_name)
+        metadata_path.write_text(json.dumps(metadata, ensure_ascii=False), encoding="utf-8")
+        return {
+            "filename": stored_name,
+            "path": str(target),
+            "size": len(data),
+            "size_mb": metadata["size_mb"],
+            "created_at": metadata["created_at"],
+            "compressed": metadata["compressed"],
+        }
 
     def _safe_backup_path(self, filename: str) -> Path:
         safe_name = validate_backup_filename(filename)
@@ -417,11 +511,14 @@ class BackupManager:
                     
                     logger.info("Декомпрессия и копирование данных бэкапа...")
                     if filename.endswith(".gz"):
-                        with gzip.open(backup_path, "rt", encoding="utf-8") as gz_file:
-                            shutil.copyfileobj(gz_file, restore_file)
+                        source = gzip.open(backup_path, "rt", encoding="utf-8")
                     else:
-                        with open(backup_path, "r", encoding="utf-8") as orig_file:
-                            shutil.copyfileobj(orig_file, restore_file)
+                        source = open(backup_path, "r", encoding="utf-8")
+                    with source as src:
+                        for line in src:
+                            if _skip_restore_line(line):
+                                continue
+                            restore_file.write(line)
                     
                     restore_file.write("\n")
                     restore_file.write("SET session_replication_role = 'origin';\n")

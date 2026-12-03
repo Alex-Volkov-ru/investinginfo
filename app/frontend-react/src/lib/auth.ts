@@ -66,6 +66,8 @@ export const authService = {
   logout(): void {
     localStorage.removeItem('access_token');
     localStorage.removeItem('user');
+    localStorage.removeItem('admin_token_backup');
+    localStorage.removeItem('admin_user_backup');
     toast.success('Выход выполнен');
   },
 

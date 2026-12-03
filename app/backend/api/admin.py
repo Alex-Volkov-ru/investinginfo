@@ -1215,6 +1215,8 @@ def impersonate_user(
     target = _user_or_404(db, user_id)
     if target.id == admin.id:
         raise HTTPException(400, "Нельзя impersonate самого себя")
+    if target.is_staff:
+        raise HTTPException(403, "Нельзя входить от имени другого администратора")
     token = create_impersonation_token(target.id, admin.id, expires_minutes=60)
     log_admin_action(db, admin, "impersonate", target.id)
     return ImpersonateOut(
@@ -1260,6 +1262,7 @@ def delete_user(
             "tg_username": target.tg_username,
             "is_staff": target.is_staff,
         },
+        commit=False,
     )
 
     db.delete(target)

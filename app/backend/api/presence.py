@@ -28,7 +28,16 @@ def _user_from_token(token: str, db: Session) -> User | None:
         user_id = int(payload.get("sub", "0"))
     except (JWTError, ValueError):
         return None
-    return db.query(User).filter(User.id == user_id).first()
+    user = db.query(User).filter(User.id == user_id).first()
+    if user is None:
+        return None
+    imp_by = payload.get("imp_by")
+    if imp_by is not None:
+        try:
+            object.__setattr__(user, "impersonated_by", int(imp_by))
+        except (TypeError, ValueError):
+            return None
+    return user
 
 
 async def _authenticate_ws(websocket: WebSocket, db: Session) -> User | None:
@@ -67,7 +76,7 @@ async def presence_websocket(websocket: WebSocket) -> None:
         if not user:
             return
 
-        is_staff = bool(user.is_staff)
+        is_staff = bool(user.is_staff) and getattr(user, "impersonated_by", None) is None
 
         became_online = await presence_service.connect(user.id)
         if became_online:

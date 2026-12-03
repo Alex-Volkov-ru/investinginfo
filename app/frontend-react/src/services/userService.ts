@@ -46,9 +46,10 @@ export const userService = {
     return response.data;
   },
 
-  async updateEmail(email: string): Promise<UserInfo> {
+  async updateEmail(email: string, currentPassword: string): Promise<UserInfo> {
     const response = await apiClient.put<UserInfo>('/users/me/email', {
       email,
+      current_password: currentPassword,
     });
     return response.data;
   },

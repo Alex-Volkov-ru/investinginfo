@@ -21,7 +21,6 @@ from app.backend.core.constants import (
     TRANSACTION_TYPE_EXPENSE,
     TRANSACTION_TYPE_INCOME,
 )
-from app.backend.core.security import decrypt_token
 from app.backend.db.session import get_db
 from app.backend.models.user import User
 from app.backend.models.portfolio import Portfolio, Position
@@ -63,11 +62,6 @@ def _resolve_tinkoff_token(db: Session) -> str | None:
     token = market_settings.TINKOFF_TOKEN
     if token:
         return token
-    admin_user = db.query(User).filter(User.tinkoff_token_enc.isnot(None)).first()
-    if admin_user:
-        token = decrypt_token(admin_user.tinkoff_token_enc or "")
-        if token:
-            return token
     return None
 
 
