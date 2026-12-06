@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { ObligationBlock, ObligationPayment, PaymentBreakdown } from '../../types';
 import { budgetService } from '../../services/budgetService';
 import { DatePicker } from '../DatePicker';
+import { ConfirmDialog } from '../ConfirmDialog';
 import {
   applyEarlyRepayment,
   applyScheduleToBlock,
@@ -42,6 +43,7 @@ export function ObligationScheduleModal({
   const blockId = block.id!;
   const [draft, setDraft] = useState<ObligationPayment[]>([]);
   const [saving, setSaving] = useState(false);
+  const [closeConfirm, setCloseConfirm] = useState(false);
 
   const storedPayments = useMemo(
     () => trimTrailingEmptyPayments(block.payments || []),
@@ -93,7 +95,10 @@ export function ObligationScheduleModal({
 
   const requestClose = () => {
     if (saving) return;
-    if (isDirty && !window.confirm('Есть несохранённые изменения. Закрыть без сохранения?')) return;
+    if (isDirty) {
+      setCloseConfirm(true);
+      return;
+    }
     onClose();
   };
 
@@ -291,18 +296,18 @@ export function ObligationScheduleModal({
         {/* Форма досрочного погашения (редактирование) */}
         {isEdit && earlyOpen && (
           <div className="px-4 sm:px-6 py-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/30 shrink-0">
-            <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_auto_auto] gap-3 items-end">
-              <label className="block min-w-0">
-                <span className="text-xs text-gray-500 dark:text-gray-400">Дата</span>
-                <input
-                  type="date"
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-start">
+              <div className="min-w-0">
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Дата</label>
+                <DatePicker
                   value={efDate}
-                  onChange={(e) => setEfDate(e.target.value)}
-                  className="input py-2 mt-1 w-full min-h-[44px] sm:min-h-0"
+                  onChange={(value) => setEfDate(value || '')}
+                  className="w-full"
+                  placeholder="дд.мм.гггг"
                 />
-              </label>
-              <label className="block min-w-0">
-                <span className="text-xs text-gray-500 dark:text-gray-400">Сумма, ₽</span>
+              </div>
+              <div className="min-w-0">
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Сумма, ₽</label>
                 <input
                   type="number"
                   min="0"
@@ -310,57 +315,69 @@ export function ObligationScheduleModal({
                   inputMode="decimal"
                   value={efAmount}
                   onChange={(e) => setEfAmount(e.target.value)}
-                  className="input py-2 mt-1 w-full min-h-[44px] sm:min-h-0"
+                  className="input w-full"
                 />
-              </label>
-              <fieldset className="min-w-0">
-                <legend className="text-xs text-gray-500 dark:text-gray-400 mb-1">Пересчёт</legend>
-                <div className="flex sm:flex-col gap-1 sm:gap-1.5">
-                  <label className="inline-flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-200">
-                    <input
-                      type="radio"
-                      name="ef-mode"
-                      checked={efMode === 'term'}
-                      onChange={() => setEfMode('term')}
-                    />
+              </div>
+              <div className="min-w-0">
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Пересчёт</label>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setEfMode('term')}
+                    className={`btn btn-sm flex-1 min-h-[44px] sm:min-h-0 ${efMode === 'term' ? 'btn-primary' : 'btn-outline'}`}
+                  >
                     Сократить срок
-                  </label>
-                  <label className="inline-flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-200">
-                    <input
-                      type="radio"
-                      name="ef-mode"
-                      checked={efMode === 'payment'}
-                      onChange={() => setEfMode('payment')}
-                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEfMode('payment')}
+                    className={`btn btn-sm flex-1 min-h-[44px] sm:min-h-0 ${efMode === 'payment' ? 'btn-primary' : 'btn-outline'}`}
+                  >
                     Уменьшить платёж
-                  </label>
+                  </button>
                 </div>
-              </fieldset>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={applyEarly}
-                  className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0"
-                >
-                  Применить
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEarlyOpen(false)}
-                  className="btn btn-sm btn-secondary min-h-[44px] sm:min-h-0"
-                >
-                  Отмена
-                </button>
+              </div>
+              <div className="min-w-0">
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Статус платежа</label>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setEfPaid(true)}
+                    className={`btn btn-sm flex-1 min-h-[44px] sm:min-h-0 ${efPaid ? 'btn-primary' : 'btn-outline'}`}
+                  >
+                    Оплачен
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEfPaid(false)}
+                    className={`btn btn-sm flex-1 min-h-[44px] sm:min-h-0 ${!efPaid ? 'btn-primary' : 'btn-outline'}`}
+                  >
+                    Не оплачен
+                  </button>
+                </div>
               </div>
             </div>
-            <label className="mt-2 inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300">
-              <input
-                type="checkbox"
-                checked={efPaid}
-                onChange={(e) => setEfPaid(e.target.checked)}
-              />
-              Платёж оплачен — сумма уменьшит остаток
-            </label>
+            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+              {efPaid
+                ? 'Сумма уменьшит остаток: будущие платежи пересчитаются от нового остатка.'
+                : 'Строка добавится как неоплаченная: остаток и будущие платежи не изменятся.'}
+            </p>
+            <div className="mt-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={applyEarly}
+                className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0"
+              >
+                Применить
+              </button>
+              <button
+                type="button"
+                onClick={() => setEarlyOpen(false)}
+                className="btn btn-sm btn-secondary min-h-[44px] sm:min-h-0"
+              >
+                Отмена
+              </button>
+            </div>
           </div>
         )}
 
@@ -580,6 +597,21 @@ export function ObligationScheduleModal({
           )}
         </div>
       </div>
+
+      {/* Подтверждение закрытия с несохранёнными изменениями — наша модалка */}
+      <ConfirmDialog
+        isOpen={closeConfirm}
+        title="Несохранённые изменения"
+        message="Есть несохранённые изменения. Закрыть без сохранения?"
+        confirmText="Закрыть"
+        cancelText="Остаться"
+        confirmButtonClass="btn-danger"
+        onConfirm={() => {
+          setCloseConfirm(false);
+          onClose();
+        }}
+        onCancel={() => setCloseConfirm(false)}
+      />
     </div>
   );
 }
