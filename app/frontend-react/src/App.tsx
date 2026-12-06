@@ -8,6 +8,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { Layout } from './components/Layout';
 import { MobileLayout } from './components/MobileLayout';
 import LoginPage from './pages/LoginPage';
+import DashboardPage from './pages/DashboardPage';
 import PortfolioPage from './pages/PortfolioPage';
 import BudgetPage from './pages/BudgetPage';
 import ObligationsPage from './pages/ObligationsPage';
@@ -36,7 +37,8 @@ function App() {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<PortfolioPage />} />
+              <Route index element={<DashboardPage />} />
+              <Route path="investments" element={<PortfolioPage />} />
               <Route path="budget" element={<BudgetPage />} />
               <Route path="obligations" element={<ObligationsPage />} />
               <Route path="whiteboard" element={<WhiteboardPage />} />

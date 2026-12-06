@@ -21,6 +21,11 @@ from app.backend.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+# Флаг: прямо сейчас идёт восстановление БД из бэкапа.
+# Пока он true, middleware в app.py отвечает запросам 503, чтобы
+# они не падали с 500 на моментально отсутствующую схему (баг B2).
+restore_in_progress = False
+
 _BACKUP_FILENAME_RE = re.compile(r"^backup_\d{8}_\d{6}\.sql(\.gz)?$")
 _MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 _SQL_MARKERS = (
@@ -471,11 +476,45 @@ class BackupManager:
             
             backup_size_mb = backup_path.stat().st_size / (1024 * 1024)
             logger.info(f"Восстановление из бэкапа: {filename} (размер: {backup_size_mb:.2f} MB)")
-            
+
+            global restore_in_progress
+            restore_in_progress = True
             try:
                 env = os.environ.copy()
                 env["PGPASSWORD"] = self.db_password
-                
+
+                # Разрываем остальные соединения приложения до начала восстановления.
+                # Иначе их открытые транзакции (например, idle-in-transaction
+                # SELECT'ы) держат блокировки и psql виснет на TRUNCATE/ALTER
+                # десятки минут. Восстановление всё равно полностью заменяет БД,
+                # пул приложения переподключится сам (pool_pre_ping).
+                terminate_cmd = [
+                    "psql",
+                    "-h", self.db_host,
+                    "-p", str(self.db_port),
+                    "-U", self.db_user,
+                    "-d", self.db_name,
+                    "-At",
+                    "-c",
+                    "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity "
+                    "WHERE datname = current_database() AND pid <> pg_backend_pid()",
+                ]
+                try:
+                    terminate_process = await asyncio.create_subprocess_exec(
+                        *terminate_cmd,
+                        env=env,
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE,
+                    )
+                    await asyncio.wait_for(terminate_process.wait(), timeout=30.0)
+                    stdout = await terminate_process.stdout.read()
+                    logger.info(
+                        "Перед восстановлением разорвано соединений: %s",
+                        stdout.decode("utf-8", errors="replace").strip() or "?",
+                    )
+                except Exception:
+                    logger.warning("Не удалось принудительно разорвать соединения перед восстановлением", exc_info=True)
+
                 if drop_existing:
                     logger.info("Очистка существующих данных...")
                     cleanup_cmd = [
@@ -506,6 +545,10 @@ class BackupManager:
                 import tempfile
                 with tempfile.NamedTemporaryFile(mode="w", suffix=".sql", delete=False, encoding="utf-8") as restore_file:
                     restore_file_path = restore_file.name
+                    # Баг B2: весь дамп (--clean с DROP SCHEMA/CREATE TABLE) выполняется
+                    # одной транзакцией, чтобы другие соединения приложения не видели
+                    # промежуточного состояния без схемы pf и не падали с 500.
+                    restore_file.write("BEGIN;\n")
                     restore_file.write("SET session_replication_role = 'replica';\n")
                     restore_file.write("\n")
                     
@@ -522,6 +565,7 @@ class BackupManager:
                     
                     restore_file.write("\n")
                     restore_file.write("SET session_replication_role = 'origin';\n")
+                    restore_file.write("COMMIT;\n")
                 
                 restore_file_size_mb = os.path.getsize(restore_file_path) / (1024 * 1024)
                 logger.info(f"SQL файл подготовлен (размер: {restore_file_size_mb:.2f} MB). Начало восстановления...")
@@ -575,6 +619,24 @@ class BackupManager:
                         logger.warning(f"Восстановление завершено с предупреждениями: {stderr_text[:500]}")
                 
                 logger.info(f"База данных восстановлена из: {filename}")
+
+                # Баг B3: дамп с другого стенда содержит amount_encrypted,
+                # зашифрованные чужим ключом — decrypt_amount вернёт 0 и UI
+                # покажет нули. Plaintext-колонка amount всегда пишется вместе
+                # с amount_encrypted (NOT NULL), поэтому перешифровываем суммы
+                # из неё под текущий локальный ключ.
+                try:
+                    reencrypted = await asyncio.get_running_loop().run_in_executor(
+                        None, self._reencrypt_amounts_sync
+                    )
+                    logger.info(
+                        f"Суммы транзакций перешифрованы под локальный ключ: {reencrypted} шт."
+                    )
+                except Exception as e:
+                    logger.warning(
+                        f"Не удалось перешифровать суммы после восстановления: {e}"
+                    )
+
                 return True
                 
             except asyncio.TimeoutError as e:
@@ -587,7 +649,37 @@ class BackupManager:
                 if 'restore_file_path' in locals() and os.path.exists(restore_file_path):
                     os.unlink(restore_file_path)
                 raise
+            finally:
+                restore_in_progress = False
     
+    def _reencrypt_amounts_sync(self) -> int:
+        """Перешифровать budget_transactions.amount_encrypted текущим ключом (баг B3).
+
+        Вызывается после успешного восстановления из бэкапа. Дамп с другого
+        стенда несёт токены, зашифрованные чужим ключом, и без этой
+        перешифровки UI показывает для сумм 0 ₽. Plaintext-колонка amount
+        (NOT NULL) всегда пишется вместе с amount_encrypted, поэтому берём
+        её как источник. Синхронный метод — запускается через run_in_executor,
+        чтобы не блокировать event loop.
+        """
+        from app.backend.core.security import encrypt_amount
+        from app.backend.db.session import SessionLocal
+        from app.backend.models.budget import BudgetTransaction
+
+        session = SessionLocal()
+        try:
+            txs = (
+                session.query(BudgetTransaction)
+                .filter(BudgetTransaction.amount_encrypted.isnot(None))
+                .all()
+            )
+            for tx in txs:
+                tx.amount_encrypted = encrypt_amount(tx.amount)
+            session.commit()
+            return len(txs)
+        finally:
+            session.close()
+
     def get_disk_usage(self) -> Dict[str, any]:
         """
         Получает информацию об использовании диска для директории бэкапов.

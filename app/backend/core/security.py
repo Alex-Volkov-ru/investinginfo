@@ -12,10 +12,12 @@ def verify_password(raw: str, hashed: str) -> bool:
     return pwd_context.verify(raw, hashed)
 
 
-import base64, hashlib
+import base64, hashlib, logging
 from decimal import Decimal
 from cryptography.fernet import Fernet, InvalidToken
 from app.backend.core.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 def _get_fernet() -> Fernet:
     settings = get_settings()
@@ -65,4 +67,13 @@ def decrypt_amount(enc: str) -> Decimal:
         decrypted = f.decrypt(enc.encode("utf-8")).decode("utf-8")
         return Decimal(decrypted)
     except (InvalidToken, ValueError):
+        # Баг B3: токен зашифрован другим ключом (например, восстановлен
+        # бэкап с другого стенда). Раньше здесь был «тихий» ноль, который
+        # UI показывал как 0 ₽ без единой записи в логах. Логируем loudly,
+        # чтобы проблему было видно; поведение возвращаемого значения не
+        # меняем, чтобы не сломать вызывающий код.
+        logger.warning(
+            "Не удалось расшифровать сумму транзакции: токен зашифрован другим "
+            "ключом (восстановлен бэкап с другого стенда?). Возвращаю 0."
+        )
         return Decimal("0")

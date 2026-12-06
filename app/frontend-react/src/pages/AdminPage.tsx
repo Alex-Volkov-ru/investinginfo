@@ -11,6 +11,7 @@ import { AdminObligationsTab } from '../components/admin/AdminObligationsTab';
 import { AdminUserDrawer, AdminAuditLog } from '../components/admin/AdminUserExtras';
 import { DeleteUserDialog } from '../components/admin/DeleteUserDialog';
 import { adminService } from '../services/adminService';
+import { apiClient } from '../lib/api';
 import { BootstrapIcon } from '../components/BootstrapIcon';
 import { usePresence } from '../contexts/PresenceContext';
 
@@ -68,6 +69,34 @@ const AdminPage = () => {
       // handled by interceptor
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Баг B4: пока идёт восстановление БД, часть запросов получает 503.
+  // Обновляем список бэкапов с повторами (каждые 3 с, до 5 попыток) и
+  // показываем info-сообщение вместо ошибки, запрос идёт без тоста
+  // об ошибке (заголовок X-Silent-Error).
+  const refreshBackupsAfterRestore = async (attempt = 0) => {
+    if (attempt === 0) {
+      toast.loading('Идёт восстановление базы данных, список обновим автоматически…', {
+        id: 'backup-restore-retry',
+      });
+    }
+    try {
+      const res = await apiClient.get('/backups/list', {
+        headers: { 'X-Silent-Error': '1' },
+      });
+      setBackups(res.data.backups || []);
+      setDiskUsage(res.data.disk_usage || null);
+      toast.dismiss('backup-restore-retry');
+      toast.success('Список бэкапов обновлён');
+    } catch {
+      if (attempt < 5) {
+        window.setTimeout(() => void refreshBackupsAfterRestore(attempt + 1), 3000);
+      } else {
+        toast.dismiss('backup-restore-retry');
+        toast.error('Не удалось обновить список бэкапов');
+      }
     }
   };
 
@@ -137,7 +166,7 @@ const AdminPage = () => {
           toast.success(res.message || 'Восстановление запущено');
           setUploadFile(null);
           if (uploadInputRef.current) uploadInputRef.current.value = '';
-          setTimeout(() => void loadBackups(), 1500);
+          setTimeout(() => void refreshBackupsAfterRestore(), 1500);
         } catch {
           // interceptor
         } finally {
@@ -166,6 +195,7 @@ const AdminPage = () => {
         try {
           const res = await backupService.restore(filename, false);
           toast.success(res.message || 'Восстановление запущено');
+          setTimeout(() => void refreshBackupsAfterRestore(), 1500);
         } catch {
           // handled by interceptor
         }

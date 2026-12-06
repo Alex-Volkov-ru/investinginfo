@@ -79,7 +79,39 @@ class ApiClient {
           } else if (status === 429) {
             showError('Слишком много запросов. Подождите немного.');
           } else if (status === 503) {
-            showError('Сервис временно недоступен. Попробуйте через минуту.');
+            // Баг B4: сервер отдаёт точную причину (например, «Идёт
+            // восстановление базы данных из бэкапа…»). Пока идёт
+            // восстановление, БД недоступна для обычных запросов: вместо
+            // красной ошибки автоматически повторяем запрос (до 20 раз
+            // в 3 секунды), чтобы любая открытая страница сама восстановила
+            // данные после окончания восстановления.
+            const detail = typeof data?.detail === 'string' ? data.detail : null;
+            const isRestore = !!detail && detail.toLowerCase().includes('восстановлен');
+            const cfg = error.config as
+              | (InternalAxiosRequestConfig & { __restoreRetryCount?: number })
+              | undefined;
+            const retries = cfg?.__restoreRetryCount ?? 0;
+            if (isRestore && cfg && retries < 20) {
+              cfg.__restoreRetryCount = retries + 1;
+              if (!silent) {
+                toast.loading('Идёт восстановление базы данных, данные обновим автоматически…', {
+                  id: 'restore-retry',
+                });
+              }
+              return new Promise((resolve, reject) => {
+                setTimeout(() => {
+                  this.client
+                    .request(cfg)
+                    .then((res) => {
+                      toast.dismiss('restore-retry');
+                      resolve(res);
+                    })
+                    .catch(reject);
+                }, 3000);
+              });
+            }
+            toast.dismiss('restore-retry');
+            showError(detail || 'Сервис временно недоступен. Попробуйте через минуту.');
           } else if (status >= 500) {
             showError(data?.detail || 'Ошибка сервера. Попробуйте позже.');
           } else {

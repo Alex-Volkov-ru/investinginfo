@@ -241,7 +241,8 @@ export function resolveLayoutTour(mobile: boolean): AppTourDefinition | null {
 }
 
 export const TOUR_BY_ROUTE: Record<string, AppTourDefinition> = {
-  '/': { id: 'portfolio', title: 'Инвестиции', steps: [] },
+  '/': { id: 'dashboard', title: 'Главная', steps: [] },
+  '/investments': { id: 'portfolio', title: 'Инвестиции', steps: [] },
   '/mobile': { id: 'portfolio', title: 'Инвестиции', steps: [] },
   '/budget': { id: 'budget', title: 'Бюджет', steps: [] },
   '/budget_mobile': { id: 'budget', title: 'Бюджет', steps: [] },

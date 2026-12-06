@@ -6,10 +6,12 @@ from typing import AsyncIterator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.backend.core.config import get_settings
 from app.backend.core.cache import close_redis
+from app.backend.scripts import backup_manager
 from app.backend.core.constants import (
     APP_TITLE,
     APP_VERSION,
@@ -34,6 +36,7 @@ from app.backend.api.whiteboard import router as whiteboard_router
 from app.backend.api.admin import router as admin_router
 from app.backend.api.admin_enhancements import router as admin_enhancements_router
 from app.backend.api.presence import router as presence_router
+from app.backend.api.dashboard import router as dashboard_router
 from app.backend.services.presence import presence_service
 
 settings = get_settings()
@@ -78,6 +81,29 @@ def create_app() -> FastAPI:
         max_age=CORS_PREFLIGHT_MAX_AGE,
     )
 
+    # Баг B2: пока идёт восстановление БД из бэкапа, дамп временно удаляет
+    # схему pf; параллельные запросы падали бы с 500. Отвечаем 503 с понятным
+    # сообщением (кроме health и документации).
+    # Баг B4: файловые эндпоинты бэкапов (список, диск, загрузка, скачивание)
+    # БД не трогают, поэтому во время восстановления их не блокируем.
+    @app.middleware("http")
+    async def restore_guard(request, call_next):
+        path = request.url.path
+        exempt = (
+            "/health", "/docs", "/redoc", "/openapi.json",
+            "/backups/list", "/backups/disk-usage",
+            "/backups/upload", "/backups/download",
+        )
+        if backup_manager.restore_in_progress and not path.startswith(exempt):
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "detail": "Идёт восстановление базы данных из бэкапа. "
+                              "Повторите запрос через минуту."
+                },
+            )
+        return await call_next(request)
+
     # Роутеры
     app.include_router(api_router)
     app.include_router(budget_accounts_router)
@@ -92,6 +118,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_router)
     app.include_router(admin_enhancements_router)
     app.include_router(presence_router)
+    app.include_router(dashboard_router)
 
     return app
 
