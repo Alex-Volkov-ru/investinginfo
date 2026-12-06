@@ -172,6 +172,14 @@ export interface ObligationPayment {
   note: string;
 }
 
+/** Разбивка оплаченного платежа: проценты / тело / остаток после платежа (B7). */
+export interface PaymentBreakdown {
+  n: number;
+  interest: number;
+  principal: number;
+  remaining_after: number;
+}
+
 export interface ObligationBlock {
   id?: number;
   title?: string;
@@ -185,6 +193,7 @@ export interface ObligationBlock {
   status: string;
   notes: string;
   payments: ObligationPayment[];
+  breakdown?: PaymentBreakdown[];
   paid_total?: number;
   paid_interest?: number;
   paid_principal?: number;

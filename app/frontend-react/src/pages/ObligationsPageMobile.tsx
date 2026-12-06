@@ -561,7 +561,7 @@ const ObligationsPageMobile = () => {
               {!editingBlock && newBlock.total > 0 && newBlock.monthly > 0 && (
                 <p className="text-xs text-gray-600 dark:text-gray-400 bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
                   После создания автоматически заполним график из{' '}
-                  <strong>{estimatePaymentCount(newBlock.total, newBlock.monthly)}</strong> платежей
+                  <strong>{estimatePaymentCount(newBlock.total, newBlock.monthly, newBlock.rate)}</strong> платежей
                   (день {newBlock.due_day || 15} каждого месяца).
                 </p>
               )}

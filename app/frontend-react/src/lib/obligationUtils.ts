@@ -6,8 +6,12 @@ export interface ScheduleInput {
   due_day?: number;
   monthly?: number;
   total?: number;
+  rate?: number;
   maxCount?: number;
 }
+
+/** Потолок длины графика: аннуитет на 25+ лет укладывается в 600 месяцев (B7). */
+export const MAX_SCHEDULE_COUNT = 600;
 
 export function dueDateForMonth(year: number, month: number, dueDay: number): string {
   const lastDay = new Date(year, month, 0).getDate();
@@ -19,17 +23,39 @@ export function dueDateForMonth(year: number, month: number, dueDay: number): st
   return format(due, 'yyyy-MM-dd');
 }
 
-export function estimatePaymentCount(total: number, monthly: number, maxCount = 20): number {
-  if (!monthly || monthly <= 0 || !total || total <= 0) return maxCount;
+/** Количество месяцев аннуитета; 0 если аннуитет невозможен (платёж не покрывает проценты). */
+function annuityMonths(total: number, monthly: number, rate: number): number {
+  if (!rate || rate <= 0 || total <= 0 || monthly <= 0) return 0;
+  const r = rate / 1200;
+  if (monthly <= total * r) return 0;
+  return Math.ceil(Math.log(monthly / (monthly - total * r)) / Math.log(1 + r));
+}
+
+export function estimatePaymentCount(
+  total: number,
+  monthly: number,
+  rate = 0,
+  maxCount = MAX_SCHEDULE_COUNT
+): number {
+  if (!monthly || monthly <= 0 || !total || total <= 0) return 20;
+  const months = annuityMonths(total, monthly, rate);
+  if (months > 0) return Math.min(maxCount, months);
   return Math.min(maxCount, Math.max(1, Math.ceil(total / monthly)));
 }
 
 /** График платежей по дате начала, дню платежа и сумме (логика как на backend). */
 export function generatePaymentSchedule(input: ScheduleInput): ObligationPayment[] {
-  const { start_date, due_day = 15, monthly = 0, total = 0, maxCount = 20 } = input;
+  const {
+    start_date,
+    due_day = 15,
+    monthly = 0,
+    total = 0,
+    rate = 0,
+    maxCount = MAX_SCHEDULE_COUNT,
+  } = input;
 
   if (!start_date || monthly <= 0) {
-    return Array.from({ length: maxCount }, (_, i) => ({
+    return Array.from({ length: 20 }, (_, i) => ({
       n: i + 1,
       ok: false,
       amount: 0,
@@ -37,7 +63,42 @@ export function generatePaymentSchedule(input: ScheduleInput): ObligationPayment
     }));
   }
 
-  const count = estimatePaymentCount(total, monthly, maxCount);
+  // Аннуитет (B7): платёж включает проценты и тело, последний платёж — точный остаток.
+  const months = annuityMonths(total, monthly, rate);
+  if (months > 0) {
+    const r = rate / 1200;
+    const count = Math.min(maxCount, Math.max(1, months));
+    let y = new Date(start_date).getFullYear();
+    let m = new Date(start_date).getMonth() + 2; // первый платёж — следующий месяц
+    if (m > 12) {
+      y += 1;
+      m -= 12;
+    }
+    const payments: ObligationPayment[] = [];
+    let balance = total;
+    for (let i = 1; i <= count && balance > 0.005; i++) {
+      const interest = balance * r;
+      let pay = monthly;
+      if (balance + interest <= monthly) pay = balance + interest; // последний платёж
+      payments.push({
+        n: i,
+        ok: false,
+        date: dueDateForMonth(y, m, due_day),
+        amount: Math.round(pay * 100) / 100,
+        note: '',
+      });
+      balance = balance + interest - pay;
+      m += 1;
+      if (m > 12) {
+        y += 1;
+        m = 1;
+      }
+    }
+    if (payments.length > 0) return payments;
+  }
+
+  // Линейный фолбэк (без ставки): суммы = monthly, последний — остаток.
+  const count = Math.min(maxCount, Math.max(1, Math.ceil(total / monthly)));
   let y = new Date(start_date).getFullYear();
   let m = new Date(start_date).getMonth() + 2; // первый платёж — следующий месяц
   if (m > 12) {
@@ -85,18 +146,48 @@ export function findNextUnpaid(payments: ObligationPayment[]): ObligationPayment
     })[0];
 }
 
+/**
+ * Автозаполнение графика (B8): НЕ затирает существующие строки.
+ * 1. Пустым строкам подставляет даты/суммы из сгенерированного графика (по порядку).
+ * 2. Добавляет отсутствующие будущие месяцы, которых нет в графике (сверка по дате).
+ * Ручные строки (досрочные погашения, изменённые суммы/даты), их id, ok и note
+ * сохраняются как есть.
+ */
 export function applyScheduleToBlock(block: ObligationBlock): ObligationPayment[] {
-  return generatePaymentSchedule({
+  const generated = generatePaymentSchedule({
     start_date: block.start_date,
     due_day: block.due_day,
     monthly: block.monthly,
     total: block.total,
-  }).map((p, i) => ({
-    ...p,
-    ok: block.payments?.[i]?.ok ?? p.ok,
-    note: block.payments?.[i]?.note ?? p.note,
-    id: block.payments?.[i]?.id,
-  }));
+    rate: block.rate,
+  });
+
+  const existing = block.payments || [];
+  if (existing.length === 0) return generated;
+
+  const result: ObligationPayment[] = existing.map((p) => ({ ...p }));
+
+  // 1) Заполняем пустые строки (нет даты и суммы) из сгенерированного графика
+  let gi = 0;
+  for (const row of result) {
+    const isEmpty = !row.date && (row.amount ?? 0) <= 0;
+    if (isEmpty && gi < generated.length) {
+      row.date = generated[gi].date;
+      row.amount = generated[gi].amount;
+      gi += 1;
+    }
+  }
+
+  // 2) Добавляем месяцы, которых ещё нет в графике (сверка по дате, не по индексу)
+  const existingDates = new Set(result.map((p) => p.date).filter(Boolean));
+  let maxN = result.reduce((mx, p) => Math.max(mx, p.n), 0);
+  for (const g of generated) {
+    if (!g.date || existingDates.has(g.date)) continue;
+    maxN += 1;
+    result.push({ n: maxN, ok: false, date: g.date, amount: g.amount, note: '' });
+  }
+
+  return result.sort((a, b) => a.n - b.n);
 }
 
 export function countPaid(payments: ObligationPayment[]): number {

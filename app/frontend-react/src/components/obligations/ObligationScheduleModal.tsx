@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { X, Plus, Trash2, Check, CalendarPlus, Pencil } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { ObligationBlock, ObligationPayment } from '../../types';
+import { ObligationBlock, ObligationPayment, PaymentBreakdown } from '../../types';
 import { budgetService } from '../../services/budgetService';
 import { DatePicker } from '../DatePicker';
 import {
@@ -81,6 +81,13 @@ export function ObligationScheduleModal({
     [draft]
   );
   const isDirty = isEdit && draftSnapshot !== baselineDraft;
+
+  // Разбивка оплаченных платежей: проценты / тело / остаток (B7)
+  const breakdownByN = useMemo(() => {
+    const map = new Map<number, PaymentBreakdown>();
+    (block.breakdown || []).forEach((b) => map.set(b.n, b));
+    return map;
+  }, [block.breakdown]);
 
   const requestClose = () => {
     if (saving) return;
@@ -392,6 +399,18 @@ export function ObligationScheduleModal({
                     <span className="font-semibold text-gray-900 dark:text-gray-100 col-span-2 sm:col-span-1">
                       {formatPaymentAmount(payment.amount)}
                     </span>
+                    {payment.ok &&
+                      (() => {
+                        const bd = breakdownByN.get(payment.n);
+                        if (!bd) return null;
+                        return (
+                          <span className="col-span-2 sm:col-span-3 text-xs text-gray-500 dark:text-gray-400">
+                            в т.ч. проценты {formatPaymentAmount(bd.interest)} · тело{' '}
+                            {formatPaymentAmount(bd.principal)} · остаток{' '}
+                            {formatPaymentAmount(bd.remaining_after)}
+                          </span>
+                        );
+                      })()}
                   </div>
                 </div>
               ))}

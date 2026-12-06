@@ -530,7 +530,7 @@ const ObligationsPage = () => {
               {!editingBlock && newBlock.total > 0 && newBlock.monthly > 0 && (
                 <p className="text-sm text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/20 rounded-lg px-3 py-2">
                   После создания автоматически появится график из{' '}
-                  <strong>{estimatePaymentCount(newBlock.total, newBlock.monthly)}</strong> платежей
+                  <strong>{estimatePaymentCount(newBlock.total, newBlock.monthly, newBlock.rate)}</strong> платежей
                   (день {newBlock.due_day || 15} каждого месяца).
                 </p>
               )}

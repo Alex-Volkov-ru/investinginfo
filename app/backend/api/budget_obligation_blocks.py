@@ -51,6 +51,13 @@ class PaymentDTO(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class PaymentBreakdownDTO(BaseModel):
+    """Разбивка оплаченного платежа: проценты / тело / остаток после платежа."""
+    n: int
+    interest: float = 0
+    principal: float = 0
+    remaining_after: float = 0
+
 class BlockDTO(BaseModel):
     id: Optional[int] = None
     title: Optional[str] = None
@@ -75,6 +82,9 @@ class BlockDTO(BaseModel):
         return "" if v is None else v
 
     payments: List[PaymentDTO] = Field(default_factory=list)
+
+    # Разбивка оплаченных платежей: проценты / тело / остаток (read-only, computed)
+    breakdown: List[PaymentBreakdownDTO] = Field(default_factory=list)
 
     # -------- computed (read-only) --------
     paid_total: float = 0
@@ -163,6 +173,58 @@ def resolve_next_payment_amount(
     return fallback
 
 
+# Жёсткий потолок длины графика: аннуитет на 25+ лет укладывается в 600 месяцев,
+# старый лимит 20 (DEFAULT_PAYMENTS_COUNT) обрезал длинные кредиты (B7).
+MAX_SCHEDULE_COUNT = 600
+
+def _generate_annuity_schedule(
+    *,
+    start_date: dt.date,
+    due_day: int,
+    monthly: float,
+    total: float,
+    rate: float,
+) -> list[ObligationPayment]:
+    """
+    Аннуитетный график (B7): платёж включает проценты и тело.
+    Срок считается из формулы аннуитета, суммы — итерацией по остатку:
+    каждый месяц начисляются проценты на остаток, платёж гасит проценты,
+    остальное — тело; последний платёж — точный «остаток + проценты».
+    Если платёж не покрывает проценты за месяц — аннуитет невозможен,
+    возвращаем пустой список (вызывающий откатится на линейный график).
+    """
+    r = rate / 1200  # месячная ставка долей
+    if r <= 0 or monthly <= total * r:
+        return []
+
+    months = math.ceil(
+        math.log(monthly / (monthly - total * r)) / math.log(1 + r)
+    )
+    months = max(1, min(MAX_SCHEDULE_COUNT, months))
+
+    balance = float(total)
+    payments: list[ObligationPayment] = []
+    y, m = start_date.year, start_date.month + 1
+    if m > 12:
+        y, m = y + 1, m - 12
+
+    for i in range(1, months + 1):
+        if balance <= 0.005:
+            break
+        d = _due_for_month(y, m, due_day)
+        interest = balance * r
+        pay = monthly
+        if balance + interest <= monthly:
+            pay = balance + interest  # последний платёж — точный остаток
+        payments.append(ObligationPayment(n=i, ok=False, date=d, amount=_q2(pay), note=""))
+        balance = balance + interest - pay
+        m += 1
+        if m > 12:
+            y, m = y + 1, 1
+
+    return payments
+
+
 def _generate_payment_schedule(
     *,
     start_date: dt.date | None,
@@ -170,12 +232,27 @@ def _generate_payment_schedule(
     monthly: float,
     total: float,
     max_count: int = DEFAULT_PAYMENTS_COUNT,
+    rate: float | None = None,
 ) -> list[ObligationPayment]:
-    """График платежей: даты по due_day, суммы = monthly (последний — остаток)."""
+    """
+    График платежей. При заданной ставке — аннуитет (B7);
+    иначе линейный: суммы = monthly, количество = total / monthly.
+    """
     if not start_date or monthly <= 0:
         return [ObligationPayment(n=i, ok=False, amount=0, note="") for i in range(1, max_count + 1)]
 
-    count = min(max_count, max(1, math.ceil(total / monthly))) if total > 0 else max_count
+    if rate and rate > 0 and total > 0:
+        annuity = _generate_annuity_schedule(
+            start_date=start_date,
+            due_day=due_day,
+            monthly=float(monthly),
+            total=float(total),
+            rate=float(rate),
+        )
+        if annuity:
+            return annuity
+
+    count = min(MAX_SCHEDULE_COUNT, max(1, math.ceil(total / monthly))) if total > 0 else max_count
     payments: list[ObligationPayment] = []
     y, m = start_date.year, start_date.month + 1
     if m > 12:
@@ -254,11 +331,59 @@ def _calc_metrics_exact(block: ObligationBlock) -> dict:
         "progress_pct": _q2(progress_pct),
     }
 
+def _payment_breakdown(block: ObligationBlock) -> list[PaymentBreakdownDTO]:
+    """
+    Построчная разбивка оплаченных платежей (B7): по каждому платежу с ok=True
+    — начисленные проценты, погашенное тело и остаток после платежа.
+    Логика та же, что в `_calc_metrics_exact` (ACT/365, сначала проценты, потом тело),
+    поэтому последний `remaining_after` совпадает с `remaining` блока.
+    Неоплаченные строки в разбивку не попадают.
+    """
+    total = float(block.total or 0)
+    if total <= 0:
+        return []
+
+    balance = Decimal(str(total)).quantize(ROUNDING_PRECISION, rounding=ROUND_HALF_UP)
+    rate_year = Decimal(str(block.rate or 0)) / Decimal(str(PERCENT_DIVISOR))
+
+    pays = [p for p in (block.payments or []) if p.ok and p.date and float(p.amount or 0) > 0]
+    pays.sort(key=lambda x: (x.date, x.n))
+    if not pays:
+        return []
+
+    prev_date: dt.date = block.start_date or pays[0].date
+    out: list[PaymentBreakdownDTO] = []
+
+    for p in pays:
+        days = max(0, (p.date - prev_date).days)
+        interest = (balance * rate_year * Decimal(days) / Decimal(str(DAYS_IN_YEAR))).quantize(
+            ROUNDING_PRECISION, rounding=ROUND_HALF_UP
+        )
+        amt = Decimal(str(p.amount or 0)).quantize(ROUNDING_PRECISION, rounding=ROUND_HALF_UP)
+        interest_part = amt if amt <= interest else interest
+        principal_part = amt - interest_part
+        if principal_part > balance:
+            principal_part = balance
+        balance = (balance - principal_part).quantize(ROUNDING_PRECISION, rounding=ROUND_HALF_UP)
+        out.append(
+            PaymentBreakdownDTO(
+                n=p.n,
+                interest=float(interest_part),
+                principal=float(principal_part),
+                remaining_after=float(balance),
+            )
+        )
+        prev_date = p.date
+
+    return out
+
+
 def _block_to_dto(row: ObligationBlock) -> BlockDTO:
     dto = BlockDTO.model_validate(row)
     metrics = _calc_metrics_exact(row)   # <-- используем точный расчёт
     data = dto.model_dump()
     data.update(metrics)
+    data["breakdown"] = [b.model_dump() for b in _payment_breakdown(row)]
     return BlockDTO(**data)
 
 # ---------- Endpoints ----------
@@ -306,6 +431,7 @@ def create_block(payload: BlockDTO, db: Session = Depends(get_db), user: User = 
             due_day=int(payload.due_day or DEFAULT_DUE_DAY),
             monthly=float(payload.monthly or 0),
             total=float(payload.total or 0),
+            rate=float(payload.rate or 0),
         ):
             block.payments.append(p)
     db.add(block)
@@ -348,6 +474,7 @@ def preview_block(payload: BlockDTO, user: User = Depends(get_current_user)):
     dto = BlockDTO.model_validate(fake)
     data = dto.model_dump()
     data.update(_calc_metrics_exact(fake))
+    data["breakdown"] = [b.model_dump() for b in _payment_breakdown(fake)]
     return BlockDTO(**data)
 
 @router.put("/{block_id}", response_model=BlockDTO)
