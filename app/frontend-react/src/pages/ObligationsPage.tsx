@@ -181,8 +181,10 @@ const ObligationsPage = () => {
   };
 
   const calculateTotals = () => {
-    const totalBlocks = blocks.reduce((sum, b) => sum + (b.remaining || 0), 0);
-    const paidBlocks = blocks.reduce((sum, b) => sum + (b.paid_total || 0), 0);
+    // Плашка должна совпадать с дашбордом: считаем только активные блоки (как backend DEFAULT_OBLIGATION_STATUS)
+    const activeBlocks = blocks.filter((b) => b.status === 'Активный');
+    const totalBlocks = activeBlocks.reduce((sum, b) => sum + (b.remaining || 0), 0);
+    const paidBlocks = activeBlocks.reduce((sum, b) => sum + (b.paid_total || 0), 0);
     return { totalBlocks, paidBlocks };
   };
 

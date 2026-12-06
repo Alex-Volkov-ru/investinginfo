@@ -6,7 +6,7 @@ import math
 from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from sqlalchemy.orm import Session
 
 from app.backend.db.session import get_db
@@ -43,6 +43,12 @@ class PaymentDTO(BaseModel):
     amount: float = 0
     note: str = ""
 
+    @field_validator("note", mode="before")
+    @classmethod
+    def _note_none_to_empty(cls, v):
+        # В БД note может быть NULL — приводим к пустой строке
+        return "" if v is None else v
+
     model_config = ConfigDict(from_attributes=True)
 
 class BlockDTO(BaseModel):
@@ -61,6 +67,12 @@ class BlockDTO(BaseModel):
     close_date: Optional[dt.date] = None
     status: str = DEFAULT_OBLIGATION_STATUS
     notes: str = ""
+
+    @field_validator("notes", mode="before")
+    @classmethod
+    def _notes_none_to_empty(cls, v):
+        # В БД notes может быть NULL — приводим к пустой строке, чтобы API не падал с 500
+        return "" if v is None else v
 
     payments: List[PaymentDTO] = Field(default_factory=list)
 
