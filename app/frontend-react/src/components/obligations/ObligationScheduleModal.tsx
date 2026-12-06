@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
-import { X, Plus, Trash2, Check, CalendarPlus, Pencil } from 'lucide-react';
+import { X, Plus, Trash2, Check, CalendarPlus, Pencil, Banknote } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ObligationBlock, ObligationPayment, PaymentBreakdown } from '../../types';
 import { budgetService } from '../../services/budgetService';
 import { DatePicker } from '../DatePicker';
 import {
+  applyEarlyRepayment,
   applyScheduleToBlock,
   compareScheduleRows,
   formatPaymentAmount,
-  recalculateSchedule,
   trimTrailingEmptyPayments,
 } from '../../lib/obligationUtils';
 import { notifyObligationsUpdated } from '../../lib/obligationsEvents';
@@ -174,19 +174,37 @@ export function ObligationScheduleModal({
     void persistPayments(updated, false);
   };
 
-  const hasUnpaidDated = rows.some((p) => !p.ok && (p.date || (p.amount ?? 0) > 0));
-  const canRecalculate = !isEdit && hasUnpaidDated && (block.remaining ?? 0) > 0;
+  // Досрочное погашение по банковскому сценарию (B10): дата + сумма + режим
+  // ('term' — сократить срок, 'payment' — уменьшить платёж); график пересчитывается.
+  const [earlyOpen, setEarlyOpen] = useState(false);
+  const [efDate, setEfDate] = useState('');
+  const [efAmount, setEfAmount] = useState('');
+  const [efMode, setEfMode] = useState<'term' | 'payment'>('term');
+  const [efPaid, setEfPaid] = useState(true);
 
-  /** Пересчёт будущего графика после досрочного погашения (B10). */
-  const recalc = (mode: 'term' | 'payment') => {
-    const unpaidCount = rows.filter((p) => !p.ok && (p.date || (p.amount ?? 0) > 0)).length;
-    const label = mode === 'term' ? 'сократить срок' : 'уменьшить платёж';
-    const confirmed = window.confirm(
-      `Пересчитать ${unpaidCount} будущих платежей от текущего остатка (${label})? ` +
-        'Оплаченные строки не изменятся.'
+  const openEarlyForm = () => {
+    setEfDate(format(new Date(), 'yyyy-MM-dd'));
+    setEfAmount(String(block.monthly || ''));
+    setEfMode('term');
+    setEfPaid(true);
+    setEarlyOpen(true);
+  };
+
+  const applyEarly = () => {
+    const amount = Number(efAmount);
+    if (!efDate || !amount || amount <= 0) {
+      toast.error('Укажите дату и сумму досрочного погашения');
+      return;
+    }
+    setDraft(
+      applyEarlyRepayment(block, draft, { date: efDate, amount, mode: efMode, paid: efPaid })
     );
-    if (!confirmed) return;
-    void persistPayments(recalculateSchedule(block, mode), false);
+    setEarlyOpen(false);
+    toast.success(
+      efMode === 'term'
+        ? 'Досрочное погашение добавлено: срок сокращён'
+        : 'Досрочное погашение добавлено: платёж уменьшен'
+    );
   };
 
   const startEdit = () => {
@@ -258,6 +276,91 @@ export function ObligationScheduleModal({
               <Plus className="h-4 w-4 mr-1.5 inline" />
               Добавить платёж
             </button>
+            <button
+              type="button"
+              onClick={openEarlyForm}
+              className="btn btn-sm btn-outline min-h-[44px] sm:min-h-0"
+              title="Добавить досрочное погашение и пересчитать будущие платежи"
+            >
+              <Banknote className="h-4 w-4 mr-1.5 inline" />
+              Досрочное погашение
+            </button>
+          </div>
+        )}
+
+        {/* Форма досрочного погашения (редактирование) */}
+        {isEdit && earlyOpen && (
+          <div className="px-4 sm:px-6 py-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/30 shrink-0">
+            <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_auto_auto] gap-3 items-end">
+              <label className="block min-w-0">
+                <span className="text-xs text-gray-500 dark:text-gray-400">Дата</span>
+                <input
+                  type="date"
+                  value={efDate}
+                  onChange={(e) => setEfDate(e.target.value)}
+                  className="input py-2 mt-1 w-full min-h-[44px] sm:min-h-0"
+                />
+              </label>
+              <label className="block min-w-0">
+                <span className="text-xs text-gray-500 dark:text-gray-400">Сумма, ₽</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={efAmount}
+                  onChange={(e) => setEfAmount(e.target.value)}
+                  className="input py-2 mt-1 w-full min-h-[44px] sm:min-h-0"
+                />
+              </label>
+              <fieldset className="min-w-0">
+                <legend className="text-xs text-gray-500 dark:text-gray-400 mb-1">Пересчёт</legend>
+                <div className="flex sm:flex-col gap-1 sm:gap-1.5">
+                  <label className="inline-flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-200">
+                    <input
+                      type="radio"
+                      name="ef-mode"
+                      checked={efMode === 'term'}
+                      onChange={() => setEfMode('term')}
+                    />
+                    Сократить срок
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-200">
+                    <input
+                      type="radio"
+                      name="ef-mode"
+                      checked={efMode === 'payment'}
+                      onChange={() => setEfMode('payment')}
+                    />
+                    Уменьшить платёж
+                  </label>
+                </div>
+              </fieldset>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={applyEarly}
+                  className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0"
+                >
+                  Применить
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEarlyOpen(false)}
+                  className="btn btn-sm btn-secondary min-h-[44px] sm:min-h-0"
+                >
+                  Отмена
+                </button>
+              </div>
+            </div>
+            <label className="mt-2 inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300">
+              <input
+                type="checkbox"
+                checked={efPaid}
+                onChange={(e) => setEfPaid(e.target.checked)}
+              />
+              Платёж оплачен — сумма уменьшит остаток
+            </label>
           </div>
         )}
 
@@ -458,28 +561,6 @@ export function ObligationScheduleModal({
             </>
           ) : (
             <>
-              {canRecalculate && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => recalc('term')}
-                    disabled={saving}
-                    className="btn btn-secondary w-full sm:w-auto min-h-[44px]"
-                    title="Оставить ежемесячный платёж прежним: будущие месяцы пересчитаются до полного погашения остатка, срок сократится"
-                  >
-                    Сократить срок
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => recalc('payment')}
-                    disabled={saving}
-                    className="btn btn-secondary w-full sm:w-auto min-h-[44px]"
-                    title="Оставить срок прежним: ежемесячный платёж пересчитается от остатка и станет меньше"
-                  >
-                    Уменьшить платёж
-                  </button>
-                </>
-              )}
               <button
                 type="button"
                 onClick={startEdit}

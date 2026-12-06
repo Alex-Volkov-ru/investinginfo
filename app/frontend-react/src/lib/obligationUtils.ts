@@ -152,45 +152,142 @@ export function annuityPayment(balance: number, months: number, rate: number): n
   return (balance * r) / (1 - Math.pow(1 + r, -months));
 }
 
-/**
- * Пересчёт будущего графика после досрочного погашения (B10).
- * Оплаченные строки сохраняются как есть; неоплаченные перегенерируются
- * от остатка (`block.remaining`) по ближайшему платёжу:
- * - 'term' — платёж прежний, срок сокращается;
- * - 'payment' — число платежей прежнее (срок тот же), платёж уменьшается.
- * Если неоплаченных строк или остатка нет — возвращает входной список копией.
- */
-export function recalculateSchedule(
-  block: ObligationBlock,
-  mode: 'term' | 'payment'
-): ObligationPayment[] {
-  const payments = block.payments || [];
-  const paid = payments.filter((p) => p.ok);
-  const unpaid = payments.filter((p) => !p.ok && (p.date || (p.amount ?? 0) > 0));
-  const copy = () => payments.map((p) => ({ ...p }));
-  if (!unpaid.length) return copy();
-  const balance = block.remaining ?? 0;
-  if (balance <= 0) return copy();
+const round2 = (x: number) => Math.round(x * 100) / 100;
 
-  // Якорь — первый неоплаченный платёж по дате; генератор стартует со
-  // следующего месяца после start_date, поэтому берём месяц перед якорем.
-  const anchor = [...unpaid].sort(compareScheduleRows)[0].date!;
-  const a = new Date(anchor);
-  let ay = a.getFullYear();
-  let am = a.getMonth() + 1 - 1;
-  if (am < 1) {
-    am = 12;
-    ay -= 1;
+/**
+ * Остаток после оплаченных платежей — клиентское зеркалирование backend
+ * `_calc_metrics_exact`: ACT/365 между событиями, платёж сначала гасит
+ * проценты, остаток — тело. Нужен, чтобы пересчитать график до сохранения
+ * (например, сразу после добавления строки досрочного погашения), пока
+ * `block.remaining` со сервера ещё не обновлён.
+ */
+export function simulatePaidBalance(
+  block: ObligationBlock,
+  payments?: ObligationPayment[]
+): number {
+  const total = Number(block.total || 0);
+  if (total <= 0) return 0;
+  const rateYear = Number(block.rate || 0) / 100;
+  const list = (payments ?? block.payments ?? [])
+    .filter((p) => p.ok && p.date && Number(p.amount || 0) > 0)
+    .sort((a, b) => {
+      if (a.date !== b.date) return a.date! < b.date! ? -1 : 1;
+      return a.n - b.n;
+    });
+  if (!list.length) return total;
+
+  let balance = total;
+  let prev = block.start_date || list[0].date!;
+  for (const p of list) {
+    const days = Math.max(
+      0,
+      Math.round((new Date(p.date!).getTime() - new Date(prev).getTime()) / 86400000)
+    );
+    const interest = round2((balance * rateYear * days) / 365);
+    const amt = round2(Number(p.amount || 0));
+    const interestPart = Math.min(amt, interest);
+    let principal = round2(amt - interestPart);
+    if (principal > balance) principal = balance;
+    balance = round2(balance - principal);
+    prev = p.date!;
   }
-  const startDate = `${ay}-${String(am).padStart(2, '0')}-01`;
+  return balance;
+}
+
+export interface EarlyRepaymentOptions {
+  /** Дата досрочного погашения, yyyy-MM-dd. */
+  date: string;
+  /** Сумма досрочного погашения. */
+  amount: number;
+  /** 'term' — платёж прежний, срок сокращается; 'payment' — срок прежний, платёж меньше. */
+  mode: 'term' | 'payment';
+  /** Отметить строку как оплаченный платёж (деньги внесены). */
+  paid: boolean;
+}
+
+/**
+ * Досрочное погашение по банковскому сценарию (B10): в график добавляется
+ * строка досрочного платежа, а будущие (неоплаченные) строки перегенерируются
+ * от нового остатка (оплаченные строки сохраняются целиком):
+ * - 'term' — ежемесячный платёж прежний, срок сокращается;
+ * - 'payment' — срок прежний (до даты последнего старого неоплаченного
+ *   платежа), ежемесячный платёж пересчитывается аннуитетом и уменьшается.
+ * Возвращает новый список платежей, отсортированный по датам.
+ */
+export function applyEarlyRepayment(
+  block: ObligationBlock,
+  current: ObligationPayment[],
+  opts: EarlyRepaymentOptions
+): ObligationPayment[] {
+  const amount = Number(opts.amount || 0);
+  if (!opts.date || amount <= 0) return current.map((p) => ({ ...p }));
+
+  const kept = current.filter((p) => p.ok);
+  const unpaid = current.filter((p) => !p.ok && (p.date || (p.amount ?? 0) > 0));
+  const maxN = current.reduce((mx, p) => Math.max(mx, p.n), 0);
+
+  // Первый будущий платёж после даты досрочного: из старых неоплаченных строк,
+  // иначе ближайший день платежа по due_day после даты досрочного.
+  const afterDates = unpaid
+    .map((p) => p.date)
+    .filter((d): d is string => typeof d === 'string' && d > opts.date)
+    .sort();
+  let firstFuture = afterDates[0];
+  if (!firstFuture) {
+    const d = new Date(opts.date);
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1;
+    const dueDay = block.due_day ?? 15;
+    const thisMonthDue = dueDateForMonth(y, m, dueDay);
+    firstFuture =
+      thisMonthDue > opts.date
+        ? thisMonthDue
+        : dueDateForMonth(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1, dueDay);
+  }
+
+  // Генератор стартует со следующего месяца после start_date → берём месяц перед якорем.
+  const fd = new Date(firstFuture);
+  let sy = fd.getFullYear();
+  let sm = fd.getMonth() - 1; // 0-based месяц, предшествующий месяцу якоря
+  if (sm < 0) {
+    sm = 11;
+    sy -= 1;
+  }
+  const startDate = `${sy}-${String(sm + 1).padStart(2, '0')}-01`;
+
+  const earlyRow: ObligationPayment = {
+    n: maxN + 1,
+    ok: opts.paid,
+    date: opts.date,
+    amount,
+    note: 'Досрочное погашение',
+  };
+  const interim: ObligationBlock = {
+    ...block,
+    payments: [...kept, earlyRow],
+  };
+  const balance = simulatePaidBalance(interim);
   const rate = block.rate ?? 0;
 
+  // Для 'payment' срок = число месяцев от первого будущего платежа до даты
+  // последнего старого неоплаченного платежа (включительно).
+  let months = 0;
+  if (opts.mode === 'payment' && unpaid.length) {
+    const lastDate = unpaid
+      .map((p) => p.date)
+      .filter(Boolean)
+      .sort()
+      .pop()!;
+    const ld = new Date(lastDate);
+    months = (ld.getFullYear() - fd.getFullYear()) * 12 + (ld.getMonth() - fd.getMonth()) + 1;
+  }
+
   const generated =
-    mode === 'payment'
+    balance > 0 && opts.mode === 'payment' && months > 0
       ? generatePaymentSchedule({
           start_date: startDate,
           due_day: block.due_day,
-          monthly: annuityPayment(balance, unpaid.length, rate),
+          monthly: annuityPayment(balance, months, rate),
           total: balance,
           rate,
         })
@@ -202,9 +299,8 @@ export function recalculateSchedule(
           rate,
         });
 
-  const maxN = payments.reduce((mx, p) => Math.max(mx, p.n), 0);
-  const future = generated.map((p, i) => ({ ...p, n: maxN + 1 + i, ok: false, note: '' }));
-  return [...paid.map((p) => ({ ...p })), ...future].sort(compareScheduleRows);
+  const future = generated.map((p, i) => ({ ...p, n: maxN + 2 + i, ok: false, note: '' }));
+  return [...kept.map((p) => ({ ...p })), earlyRow, ...future].sort(compareScheduleRows);
 }
 
 export function scheduleNeedsFill(payments: ObligationPayment[]): boolean {
