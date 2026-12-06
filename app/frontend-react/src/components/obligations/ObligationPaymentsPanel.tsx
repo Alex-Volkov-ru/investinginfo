@@ -7,6 +7,7 @@ import { ObligationBlock, ObligationPayment } from '../../types';
 import { budgetService } from '../../services/budgetService';
 import {
   applyScheduleToBlock,
+  compareScheduleRows,
   countPaid,
   findNextUnpaid,
   formatPaymentAmount,
@@ -53,7 +54,7 @@ export function ObligationPaymentsPanel({
   const previewLimit = compact ? 3 : 4;
   const previewPayments = displayStored
     .filter((p) => !p.ok)
-    .sort((a, b) => a.n - b.n)
+    .sort(compareScheduleRows)
     .slice(0, previewLimit);
 
   const openModal = (mode: ScheduleModalMode) => {

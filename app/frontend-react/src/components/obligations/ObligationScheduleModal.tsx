@@ -8,6 +8,7 @@ import { budgetService } from '../../services/budgetService';
 import { DatePicker } from '../DatePicker';
 import {
   applyScheduleToBlock,
+  compareScheduleRows,
   formatPaymentAmount,
   trimTrailingEmptyPayments,
 } from '../../lib/obligationUtils';
@@ -371,7 +372,7 @@ export function ObligationScheduleModal({
             </>
           ) : (
             <div className="space-y-2">
-              {[...rows].sort((a, b) => a.n - b.n).map((payment) => (
+              {[...rows].sort(compareScheduleRows).map((payment) => (
                 <div
                   key={payment.n}
                   className={`flex items-center gap-3 p-3 rounded-lg border ${

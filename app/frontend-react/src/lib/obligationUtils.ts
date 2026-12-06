@@ -13,6 +13,21 @@ export interface ScheduleInput {
 /** Потолок длины графика: аннуитет на 25+ лет укладывается в 600 месяцев (B7). */
 export const MAX_SCHEDULE_COUNT = 600;
 
+/**
+ * Хронологический порядок строк графика (B9): по дате возрастанию,
+ * строки без даты — в конец, при равенстве дат — по номеру n.
+ * Используется только для отображения; расчёты идут по своим правилам.
+ */
+export function compareScheduleRows(a: ObligationPayment, b: ObligationPayment): number {
+  const da = a.date || '';
+  const db = b.date || '';
+  if (!da && !db) return a.n - b.n;
+  if (!da) return 1;
+  if (!db) return -1;
+  if (da !== db) return da < db ? -1 : 1;
+  return a.n - b.n;
+}
+
 export function dueDateForMonth(year: number, month: number, dueDay: number): string {
   const lastDay = new Date(year, month, 0).getDate();
   const day = Math.min(dueDay, lastDay);
