@@ -10,6 +10,7 @@ import {
   applyScheduleToBlock,
   compareScheduleRows,
   formatPaymentAmount,
+  recalculateSchedule,
   trimTrailingEmptyPayments,
 } from '../../lib/obligationUtils';
 import { notifyObligationsUpdated } from '../../lib/obligationsEvents';
@@ -171,6 +172,21 @@ export function ObligationScheduleModal({
         : p
     );
     void persistPayments(updated, false);
+  };
+
+  const hasUnpaidDated = rows.some((p) => !p.ok && (p.date || (p.amount ?? 0) > 0));
+  const canRecalculate = !isEdit && hasUnpaidDated && (block.remaining ?? 0) > 0;
+
+  /** Пересчёт будущего графика после досрочного погашения (B10). */
+  const recalc = (mode: 'term' | 'payment') => {
+    const unpaidCount = rows.filter((p) => !p.ok && (p.date || (p.amount ?? 0) > 0)).length;
+    const label = mode === 'term' ? 'сократить срок' : 'уменьшить платёж';
+    const confirmed = window.confirm(
+      `Пересчитать ${unpaidCount} будущих платежей от текущего остатка (${label})? ` +
+        'Оплаченные строки не изменятся.'
+    );
+    if (!confirmed) return;
+    void persistPayments(recalculateSchedule(block, mode), false);
   };
 
   const startEdit = () => {
@@ -442,6 +458,28 @@ export function ObligationScheduleModal({
             </>
           ) : (
             <>
+              {canRecalculate && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => recalc('term')}
+                    disabled={saving}
+                    className="btn btn-secondary w-full sm:w-auto min-h-[44px]"
+                    title="Оставить ежемесячный платёж прежним: будущие месяцы пересчитаются до полного погашения остатка, срок сократится"
+                  >
+                    Сократить срок
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => recalc('payment')}
+                    disabled={saving}
+                    className="btn btn-secondary w-full sm:w-auto min-h-[44px]"
+                    title="Оставить срок прежним: ежемесячный платёж пересчитается от остатка и станет меньше"
+                  >
+                    Уменьшить платёж
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={startEdit}

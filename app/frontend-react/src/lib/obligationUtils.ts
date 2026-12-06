@@ -144,6 +144,69 @@ export function generatePaymentSchedule(input: ScheduleInput): ObligationPayment
   return payments;
 }
 
+/** Аннуитетный платёж под остаток и срок (обратная формула срока аннуитета). */
+export function annuityPayment(balance: number, months: number, rate: number): number {
+  if (months <= 0 || balance <= 0) return 0;
+  if (!rate || rate <= 0) return balance / months;
+  const r = rate / 1200;
+  return (balance * r) / (1 - Math.pow(1 + r, -months));
+}
+
+/**
+ * Пересчёт будущего графика после досрочного погашения (B10).
+ * Оплаченные строки сохраняются как есть; неоплаченные перегенерируются
+ * от остатка (`block.remaining`) по ближайшему платёжу:
+ * - 'term' — платёж прежний, срок сокращается;
+ * - 'payment' — число платежей прежнее (срок тот же), платёж уменьшается.
+ * Если неоплаченных строк или остатка нет — возвращает входной список копией.
+ */
+export function recalculateSchedule(
+  block: ObligationBlock,
+  mode: 'term' | 'payment'
+): ObligationPayment[] {
+  const payments = block.payments || [];
+  const paid = payments.filter((p) => p.ok);
+  const unpaid = payments.filter((p) => !p.ok && (p.date || (p.amount ?? 0) > 0));
+  const copy = () => payments.map((p) => ({ ...p }));
+  if (!unpaid.length) return copy();
+  const balance = block.remaining ?? 0;
+  if (balance <= 0) return copy();
+
+  // Якорь — первый неоплаченный платёж по дате; генератор стартует со
+  // следующего месяца после start_date, поэтому берём месяц перед якорем.
+  const anchor = [...unpaid].sort(compareScheduleRows)[0].date!;
+  const a = new Date(anchor);
+  let ay = a.getFullYear();
+  let am = a.getMonth() + 1 - 1;
+  if (am < 1) {
+    am = 12;
+    ay -= 1;
+  }
+  const startDate = `${ay}-${String(am).padStart(2, '0')}-01`;
+  const rate = block.rate ?? 0;
+
+  const generated =
+    mode === 'payment'
+      ? generatePaymentSchedule({
+          start_date: startDate,
+          due_day: block.due_day,
+          monthly: annuityPayment(balance, unpaid.length, rate),
+          total: balance,
+          rate,
+        })
+      : generatePaymentSchedule({
+          start_date: startDate,
+          due_day: block.due_day,
+          monthly: block.monthly,
+          total: balance,
+          rate,
+        });
+
+  const maxN = payments.reduce((mx, p) => Math.max(mx, p.n), 0);
+  const future = generated.map((p, i) => ({ ...p, n: maxN + 1 + i, ok: false, note: '' }));
+  return [...paid.map((p) => ({ ...p })), ...future].sort(compareScheduleRows);
+}
+
 export function scheduleNeedsFill(payments: ObligationPayment[]): boolean {
   if (!payments.length) return true;
   const filled = payments.filter((p) => p.date && (p.amount ?? 0) > 0);
