@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { X } from 'lucide-react';
+import { DatePicker } from '../DatePicker';
 import { adminService, AdminTransaction } from '../../services/adminService';
 import { UserListItem } from '../../services/userService';
 import {
@@ -110,10 +111,20 @@ export const AdminTransactionSearchModal = ({ isOpen, users, initialUserId, onCl
               </select>
             </AdminField>
             <AdminField label="С" className="min-w-[130px]">
-              <input type="date" className={adminInputClass} value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+              <DatePicker
+                value={fromDate}
+                onChange={(value) => setFromDate(value)}
+                className="w-full"
+                placeholder="дд.мм.гггг"
+              />
             </AdminField>
             <AdminField label="По" className="min-w-[130px]">
-              <input type="date" className={adminInputClass} value={toDate} onChange={(e) => setToDate(e.target.value)} />
+              <DatePicker
+                value={toDate}
+                onChange={(value) => setToDate(value)}
+                className="w-full"
+                placeholder="дд.мм.гггг"
+              />
             </AdminField>
           </AdminFormRow>
 

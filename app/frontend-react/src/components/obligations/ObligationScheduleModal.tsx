@@ -435,15 +435,27 @@ export function ObligationScheduleModal({
                         className="input py-2.5 w-full min-h-[44px]"
                       />
                     </div>
-                    <label className="flex items-center gap-2 min-h-[44px] text-sm cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={payment.ok || false}
-                        onChange={(e) => updateRow(payment.n, { ok: e.target.checked })}
-                        className="h-5 w-5 rounded"
-                      />
+                    <button
+                      type="button"
+                      onClick={() => updateRow(payment.n, { ok: !payment.ok })}
+                      className={`flex items-center gap-2 min-h-[44px] text-sm ${
+                        payment.ok
+                          ? 'text-green-600 dark:text-green-400'
+                          : 'text-gray-500 dark:text-gray-400'
+                      }`}
+                      aria-label={payment.ok ? 'Снять оплату' : 'Отметить оплаченным'}
+                    >
+                      <span
+                        className={`h-5 w-5 rounded border-2 flex items-center justify-center shrink-0 ${
+                          payment.ok
+                            ? 'bg-green-500 border-green-500 text-white'
+                            : 'border-gray-300 dark:border-gray-500'
+                        }`}
+                      >
+                        {payment.ok ? <Check className="h-3 w-3" /> : null}
+                      </span>
                       Оплачен
-                    </label>
+                    </button>
                   </div>
                 ))}
               </div>
@@ -483,12 +495,18 @@ export function ObligationScheduleModal({
                         />
                       </td>
                       <td className="px-3 py-2 text-center">
-                        <input
-                          type="checkbox"
-                          checked={payment.ok || false}
-                          onChange={(e) => updateRow(payment.n, { ok: e.target.checked })}
-                          className="h-4 w-4 rounded"
-                        />
+                        <button
+                          type="button"
+                          onClick={() => updateRow(payment.n, { ok: !payment.ok })}
+                          className={`mx-auto h-5 w-5 rounded border-2 flex items-center justify-center ${
+                            payment.ok
+                              ? 'bg-green-500 border-green-500 text-white'
+                              : 'border-gray-300 dark:border-gray-500 hover:border-green-500'
+                          }`}
+                          aria-label={payment.ok ? 'Снять оплату' : 'Отметить оплаченным'}
+                        >
+                          {payment.ok ? <Check className="h-3 w-3" /> : null}
+                        </button>
                       </td>
                       <td className="px-2 py-2">
                         <button

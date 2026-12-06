@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { BudgetAccount } from '../../types';
 import { ExportPreview, formatMoney } from '../../lib/whiteboardUtils';
 import { format } from 'date-fns';
+import { DatePicker } from '../DatePicker';
 
 interface ExportToBudgetModalProps {
   isOpen: boolean;
@@ -19,9 +21,10 @@ export function ExportToBudgetModal({
   onClose,
   onExport,
 }: ExportToBudgetModalProps) {
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const [occurredAt, setOccurredAt] = useState(today);
   if (!isOpen) return null;
 
-  const today = format(new Date(), 'yyyy-MM-dd');
   const noAccounts = accounts.length === 0;
   const nothingToExport = preview !== null && preview.readyCount === 0;
 
@@ -71,8 +74,8 @@ export function ExportToBudgetModal({
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
             const accountId = Number(fd.get('account_id'));
-            const occurredAt = String(fd.get('occurred_at') || today);
-            if (accountId) onExport(accountId, occurredAt);
+            const date = occurredAt || today;
+            if (accountId) onExport(accountId, date);
           }}
           className="space-y-4"
         >
@@ -98,7 +101,12 @@ export function ExportToBudgetModal({
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Дата операций
             </label>
-            <input type="date" name="occurred_at" className="input" defaultValue={today} />
+            <DatePicker
+              value={occurredAt}
+              onChange={(value) => setOccurredAt(value || today)}
+              className="w-full"
+              placeholder="дд.мм.гггг"
+            />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>

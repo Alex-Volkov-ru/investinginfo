@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { Check } from 'lucide-react';
 import {
   adminService,
   BudgetAnomaly,
@@ -241,10 +242,27 @@ export const AdminBudgetTab = ({ users }: Props) => {
           <AdminField label="Лимит">
             <input className={adminInputClass} placeholder="0" value={newTpl.monthly_limit} onChange={(e) => setNewTpl({ ...newTpl, monthly_limit: e.target.value })} />
           </AdminField>
-          <label className="admin-checkbox-label self-end pb-1" title="Новые пользователи получают эти шаблоны автоматически">
-            <input type="checkbox" checked={newTpl.apply_to_new_users} onChange={(e) => setNewTpl({ ...newTpl, apply_to_new_users: e.target.checked })} />
+          <button
+            type="button"
+            title="Новые пользователи получают эти шаблоны автоматически"
+            onClick={() => setNewTpl({ ...newTpl, apply_to_new_users: !newTpl.apply_to_new_users })}
+            className={`self-end pb-1 inline-flex items-center gap-1.5 text-xs ${
+              newTpl.apply_to_new_users
+                ? 'text-green-600 dark:text-green-400'
+                : 'text-gray-500 dark:text-gray-400'
+            }`}
+          >
+            <span
+              className={`h-4 w-4 rounded border-2 flex items-center justify-center shrink-0 ${
+                newTpl.apply_to_new_users
+                  ? 'bg-green-500 border-green-500 text-white'
+                  : 'border-gray-300 dark:border-gray-500'
+              }`}
+            >
+              {newTpl.apply_to_new_users ? <Check className="h-2.5 w-2.5" /> : null}
+            </span>
             Авто для новых
-          </label>
+          </button>
           <button type="button" className="btn btn-primary text-xs min-h-[44px] self-end" onClick={() => void onCreateTemplate()}>
             Добавить
           </button>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Check } from 'lucide-react';
 import { BootstrapIcon } from '../components/BootstrapIcon';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import { budgetService } from '../services/budgetService';
@@ -1099,11 +1100,11 @@ const BudgetPageMobile = () => {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Дата
                 </label>
-                <input
-                  type="date"
+                <DatePicker
                   value={newTransaction.occurred_at}
-                  onChange={(e) => setNewTransaction({ ...newTransaction, occurred_at: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                  onChange={(value) => setNewTransaction({ ...newTransaction, occurred_at: value })}
+                  className="w-full"
+                  placeholder="дд.мм.гггг"
                 />
               </div>
 
@@ -1176,16 +1177,21 @@ const BudgetPageMobile = () => {
                 </select>
               </div>
               <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="is_savings"
-                  checked={newAccount.is_savings}
-                  onChange={(e) => setNewAccount({ ...newAccount, is_savings: e.target.checked })}
-                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                />
-                <label htmlFor="is_savings" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+                <button
+                  type="button"
+                  aria-label={newAccount.is_savings ? 'Выключить' : 'Включить'}
+                  onClick={() => setNewAccount({ ...newAccount, is_savings: !newAccount.is_savings })}
+                  className={`h-5 w-5 rounded border-2 flex items-center justify-center shrink-0 ${
+                    newAccount.is_savings
+                      ? 'bg-green-500 border-green-500 text-white'
+                      : 'border-gray-300 dark:border-gray-500'
+                  }`}
+                >
+                  {newAccount.is_savings ? <Check className="h-3 w-3" /> : null}
+                </button>
+                <span className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
                   Сберегательный счет
-                </label>
+                </span>
               </div>
             </div>
             <div className="flex justify-end space-x-3 mt-6">

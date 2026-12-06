@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { format, lastDayOfMonth, parseISO, subMonths } from 'date-fns';
 import { MonthYearPicker } from '../MonthYearPicker';
+import { DatePicker } from '../DatePicker';
 
 type ExportMode = 'month' | 'range';
 
@@ -88,66 +89,62 @@ export function BudgetExportModal({
         </p>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-              <input
-                type="radio"
-                name="export-mode"
-                checked={mode === 'month'}
-                onChange={() => setMode('month')}
-              />
-              По месяцу
-            </label>
-            {mode === 'month' && (
-              <div className="pl-6 space-y-3">
-                <MonthYearPicker value={monthValue} onChange={setMonthValue} />
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className="btn btn-secondary text-xs" onClick={() => applyPreset('current')}>
-                    Текущий на странице
-                  </button>
-                  <button type="button" className="btn btn-secondary text-xs" onClick={() => applyPreset('previous')}>
-                    Прошлый месяц
-                  </button>
-                </div>
-              </div>
-            )}
+          <div>
+            <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Период выгрузки</label>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => setMode('month')}
+                className={`btn btn-sm flex-1 min-h-[44px] sm:min-h-0 ${mode === 'month' ? 'btn-primary' : 'btn-outline'}`}
+              >
+                По месяцу
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('range')}
+                className={`btn btn-sm flex-1 min-h-[44px] sm:min-h-0 ${mode === 'range' ? 'btn-primary' : 'btn-outline'}`}
+              >
+                Произвольный период
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-              <input
-                type="radio"
-                name="export-mode"
-                checked={mode === 'range'}
-                onChange={() => setMode('range')}
-              />
-              Произвольный период
-            </label>
-            {mode === 'range' && (
-              <div className="pl-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">С</label>
-                  <input
-                    type="date"
-                    className="input w-full"
-                    value={dateFrom}
-                    onChange={(e) => setDateFrom(e.target.value)}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">По</label>
-                  <input
-                    type="date"
-                    className="input w-full"
-                    value={dateTo}
-                    onChange={(e) => setDateTo(e.target.value)}
-                    required
-                  />
-                </div>
+          {mode === 'month' && (
+            <div className="space-y-3">
+              <MonthYearPicker value={monthValue} onChange={setMonthValue} />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn btn-secondary text-xs" onClick={() => applyPreset('current')}>
+                  Текущий на странице
+                </button>
+                <button type="button" className="btn btn-secondary text-xs" onClick={() => applyPreset('previous')}>
+                  Прошлый месяц
+                </button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
+
+          {mode === 'range' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-gray-500 mb-1">С</label>
+                <DatePicker
+                  value={dateFrom}
+                  onChange={(value) => setDateFrom(value || '')}
+                  className="w-full"
+                  placeholder="дд.мм.гггг"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-500 mb-1">По</label>
+                <DatePicker
+                  value={dateTo}
+                  onChange={(value) => setDateTo(value || '')}
+                  className="w-full"
+                  placeholder="дд.мм.гггг"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 px-3 py-2 text-sm text-gray-600 dark:text-gray-300">
             Период:{' '}

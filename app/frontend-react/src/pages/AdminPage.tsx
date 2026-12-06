@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import { Check } from 'lucide-react';
 import { backupService, BackupInfo } from '../services/backupService';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useAuth } from '../contexts/AuthContext';
@@ -618,17 +619,29 @@ const AdminPage = () => {
               <thead className="admin-table-head">
                 <tr>
                   <th className="w-10">
-                    <input
-                      type="checkbox"
-                      checked={filteredAndSortedUsers.length > 0 && selectedUserIds.size === filteredAndSortedUsers.length}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setSelectedUserIds(new Set(filteredAndSortedUsers.map((u) => u.id)));
-                        } else {
-                          setSelectedUserIds(new Set());
-                        }
+                    <button
+                      type="button"
+                      aria-label="Выбрать все"
+                      onClick={() => {
+                        const allSelected =
+                          filteredAndSortedUsers.length > 0 &&
+                          selectedUserIds.size === filteredAndSortedUsers.length;
+                        setSelectedUserIds(
+                          allSelected ? new Set() : new Set(filteredAndSortedUsers.map((u) => u.id))
+                        );
                       }}
-                    />
+                      className={`h-4 w-4 rounded border-2 flex items-center justify-center ${
+                        filteredAndSortedUsers.length > 0 &&
+                        selectedUserIds.size === filteredAndSortedUsers.length
+                          ? 'bg-green-500 border-green-500 text-white'
+                          : 'border-gray-300 dark:border-gray-500'
+                      }`}
+                    >
+                      {filteredAndSortedUsers.length > 0 &&
+                      selectedUserIds.size === filteredAndSortedUsers.length ? (
+                        <Check className="h-2.5 w-2.5" />
+                      ) : null}
+                    </button>
                   </th>
                   <th className="w-12">ID</th>
                   <th className="w-10 text-center" title="Онлайн сейчас">
@@ -701,18 +714,25 @@ const AdminPage = () => {
                   filteredAndSortedUsers.map((u) => (
                     <tr key={u.id} className="cursor-pointer" onClick={() => setSelectedUser(u)}>
                       <td onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={selectedUserIds.has(u.id)}
-                          onChange={(e) => {
+                        <button
+                          type="button"
+                          aria-label={selectedUserIds.has(u.id) ? 'Снять выбор' : 'Выбрать'}
+                          onClick={() => {
                             setSelectedUserIds((prev) => {
                               const next = new Set(prev);
-                              if (e.target.checked) next.add(u.id);
-                              else next.delete(u.id);
+                              if (next.has(u.id)) next.delete(u.id);
+                              else next.add(u.id);
                               return next;
                             });
                           }}
-                        />
+                          className={`h-4 w-4 rounded border-2 flex items-center justify-center ${
+                            selectedUserIds.has(u.id)
+                              ? 'bg-green-500 border-green-500 text-white'
+                              : 'border-gray-300 dark:border-gray-500'
+                          }`}
+                        >
+                          {selectedUserIds.has(u.id) ? <Check className="h-2.5 w-2.5" /> : null}
+                        </button>
                       </td>
                       <td className="admin-cell-muted">{u.id}</td>
                       <td className="text-center">
