@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, TrendingUp, TrendingDown, ArrowUpCircle, ArrowDownCircle, Trash2, Edit2, ChevronLeft, ChevronRight, Download, Check } from 'lucide-react';
-import 'bootstrap-icons/font/bootstrap-icons.css';
+import { Plus, TrendingUp, TrendingDown, ArrowUpCircle, ArrowDownCircle, Trash2, Edit2, ChevronLeft, ChevronRight, Download, Check } from '../components/LocalIcons';
 import { budgetService } from '../services/budgetService';
 import {
   BudgetAccount,
@@ -15,6 +14,7 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { IncomeExpenseCharts } from '../components/Charts';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Modal } from '../components/ui/Modal';
 import { MonthYearPicker } from '../components/MonthYearPicker';
 import { BudgetExportModal } from '../components/budget/BudgetExportModal';
 import { DatePicker } from '../components/DatePicker';
@@ -117,15 +117,6 @@ const BudgetPage = () => {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    if (activeTab === 'year') {
-      loadYearData();
-    } else {
-      loadData();
-    }
-  }, [selectedMonth, selectedYear, activeTab]);
-
 
   const handleCreateAccount = async () => {
     if (!newAccount.title.trim()) {
@@ -321,18 +312,19 @@ const BudgetPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Бюджет</h1>
-        <div className="flex items-center space-x-4">
+      <div className="page-header flex flex-wrap justify-between items-start gap-5">
+        <div>
+          <p className="page-eyebrow">Личные финансы</p>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Бюджет</h1>
+          <p className="page-description mt-2">Повседневные решения. Уверенность в завтрашнем дне.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
           {/* Month/Year Selector */}
-          <div className="flex items-center space-x-2" data-tour="budget-period">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Период:</label>
-            <MonthYearPicker
-              value={selectedMonth}
-              onChange={setSelectedMonth}
-            />
+          <div className="flex flex-wrap items-center gap-2" data-tour="budget-period">
+            <label htmlFor="budget-month" className="text-sm font-medium text-gray-500 dark:text-gray-400">Период</label>
+            <MonthYearPicker id="budget-month" label="Период бюджета" value={selectedMonth} onChange={setSelectedMonth} />
           </div>
-          <div className="flex space-x-2" data-tour="budget-toolbar">
+          <div className="flex flex-wrap gap-2" data-tour="budget-toolbar">
             <button
               onClick={() => setShowAccountModal(true)}
               className="btn btn-secondary flex items-center"
@@ -367,8 +359,8 @@ const BudgetPage = () => {
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-gray-200" data-tour="budget-tabs">
-        <nav className="-mb-px flex space-x-8">
+      <div className="max-w-full overflow-x-auto" data-tour="budget-tabs">
+        <nav className="segmented-control flex w-max min-w-full gap-1" aria-label="Разделы бюджета">
           {[
             { id: 'summary', label: 'Сводка' },
             { id: 'transactions', label: 'Транзакции' },
@@ -379,12 +371,10 @@ const BudgetPage = () => {
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                activeTab === tab.id
-                  ? 'border-primary-500 text-primary-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
+              type="button"
+              onClick={() => setActiveTab(tab.id as typeof activeTab)}
+              aria-pressed={activeTab === tab.id}
+              className="segmented-item min-h-[44px] shrink-0 whitespace-nowrap px-4"
             >
               {tab.label}
             </button>
@@ -396,16 +386,14 @@ const BudgetPage = () => {
       <div data-tour="budget-content">
       {activeTab === 'summary' && (
         <div className="space-y-6">
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
-            <p className="text-sm text-blue-800 dark:text-blue-200">
-              <strong>Сводка</strong> — показывает общую статистику по выбранному месяцу: общие доходы, расходы, баланс и сбережения. 
-              Также отображаются графики распределения доходов и расходов по категориям для визуального анализа структуры бюджета.
-            </p>
+          <div className="section-heading">
+            <h2 className="text-xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Обзор месяца</h2>
+            <p className="page-description mt-1">Доходы, расходы и баланс за выбранный период. Категории помогают увидеть, куда движутся деньги.</p>
           </div>
           {!summary && !loading && (
-            <div className="card text-center py-10 px-4">
+            <div className="card empty-state text-center py-10 px-4">
               <TrendingUp className="h-10 w-10 mx-auto text-primary-500 mb-3" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Начните вести бюджет</h3>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Начните вести бюджет</h2>
               <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 max-w-md mx-auto">
                 Создайте счёт и категорию, затем добавьте первую транзакцию — сводка и графики появятся автоматически.
               </p>
@@ -420,40 +408,40 @@ const BudgetPage = () => {
             </div>
           )}
           {summary && (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="card">
-                <div className="flex items-center justify-between">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div className="card stat-card min-w-0">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">Доходы</div>
-                    <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
+                    <div className="stat-label text-sm text-gray-600 dark:text-gray-400">Доходы</div>
+                    <div className="stat-value text-2xl font-semibold tracking-tight tabular-nums break-words text-green-600 dark:text-green-400 mt-1">
                       {summary.income_total.toLocaleString('ru-RU', {
                         style: 'currency',
                         currency: 'RUB',
                       })}
                     </div>
                   </div>
-                  <ArrowUpCircle className="h-8 w-8 text-green-600 dark:text-green-400" />
+                  <ArrowUpCircle className="h-6 w-6 shrink-0 text-green-600 dark:text-green-400" />
                 </div>
               </div>
-              <div className="card">
-                <div className="flex items-center justify-between">
+              <div className="card stat-card min-w-0">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">Расходы</div>
-                    <div className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">
+                    <div className="stat-label text-sm text-gray-600 dark:text-gray-400">Расходы</div>
+                    <div className="stat-value text-2xl font-semibold tracking-tight tabular-nums break-words text-red-600 dark:text-red-400 mt-1">
                       {summary.expense_total.toLocaleString('ru-RU', {
                         style: 'currency',
                         currency: 'RUB',
                       })}
                     </div>
                   </div>
-                  <ArrowDownCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
+                  <ArrowDownCircle className="h-6 w-6 shrink-0 text-red-600 dark:text-red-400" />
                 </div>
               </div>
-              <div className="card">
-                <div className="flex items-center justify-between">
+              <div className="card stat-card min-w-0">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">Баланс</div>
-                    <div className={`text-2xl font-bold mt-1 ${
+                    <div className="stat-label text-sm text-gray-600 dark:text-gray-400">Баланс</div>
+                    <div className={`stat-value text-2xl font-semibold tracking-tight tabular-nums break-words mt-1 ${
                       summary.net_total >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                     }`}>
                       {summary.net_total.toLocaleString('ru-RU', {
@@ -463,16 +451,16 @@ const BudgetPage = () => {
                     </div>
                   </div>
                   {summary.net_total >= 0 ? (
-                    <TrendingUp className="h-8 w-8 text-green-600 dark:text-green-400" />
+                    <TrendingUp className="h-6 w-6 shrink-0 text-green-600 dark:text-green-400" />
                   ) : (
-                    <TrendingDown className="h-8 w-8 text-red-600 dark:text-red-400" />
+                    <TrendingDown className="h-6 w-6 shrink-0 text-red-600 dark:text-red-400" />
                   )}
                 </div>
               </div>
-              <div className="card">
+              <div className="card stat-card min-w-0">
                 <div>
-                  <div className="text-sm text-gray-600 dark:text-gray-400">Сбережения</div>
-                  <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1 mb-3">
+                  <div className="stat-label text-sm text-gray-600 dark:text-gray-400">Сбережения</div>
+                  <div className="stat-value text-2xl font-semibold tracking-tight tabular-nums break-words text-blue-600 dark:text-blue-400 mt-1 mb-3">
                     {summary.savings.toLocaleString('ru-RU', {
                       style: 'currency',
                       currency: 'RUB',
@@ -493,7 +481,7 @@ const BudgetPage = () => {
                         setActiveTab('transactions');
                         setShowAddModal(true);
                       }}
-                      className="flex-1 py-2 px-3 rounded-lg text-sm font-medium bg-blue-600 text-white hover:opacity-90"
+                      className="btn btn-primary flex-1"
                     >
                       Снять
                     </button>
@@ -510,7 +498,7 @@ const BudgetPage = () => {
                         setActiveTab('transactions');
                         setShowAddModal(true);
                       }}
-                      className="flex-1 py-2 px-3 rounded-lg text-sm font-medium border-2 border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 bg-transparent hover:opacity-90"
+                      className="btn btn-secondary flex-1"
                     >
                       Пополнить
                     </button>
@@ -532,8 +520,8 @@ const BudgetPage = () => {
       {/* Transactions Tab */}
       {activeTab === 'transactions' && (
         <div className="space-y-6">
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
-            <p className="text-sm text-blue-800 dark:text-blue-200">
+          <div className="rounded-2xl bg-gray-100/70 dark:bg-white/5 p-4 mb-4">
+            <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
               <strong>Транзакции</strong> — список всех финансовых операций за выбранный месяц. 
               Позволяет просматривать доходы, расходы и переводы между счетами с указанием категорий, сумм и дат. 
               Можно добавлять новые транзакции и удалять существующие.
@@ -542,9 +530,13 @@ const BudgetPage = () => {
           <div className="card">
             <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-gray-100">Транзакции</h2>
           {loading ? (
-            <div className="text-center py-8 text-gray-500 dark:text-gray-400">Загрузка...</div>
+            <div className="empty-state text-center py-8 text-gray-500 dark:text-gray-400">Загрузка...</div>
           ) : transactions.length === 0 ? (
-            <div className="text-center py-8 text-gray-500 dark:text-gray-400">Транзакций пока нет</div>
+            <div className="empty-state rounded-2xl bg-gray-50 dark:bg-white/5 text-center py-10 px-4">
+              <p className="font-medium text-gray-900 dark:text-gray-100">Пока ни одной транзакции</p>
+              <p className="page-description mt-2 mb-4">Добавьте доход или расход за выбранный месяц.</p>
+              <button type="button" className="btn btn-primary" onClick={() => setShowAddModal(true)}>Добавить транзакцию</button>
+            </div>
           ) : (() => {
             const totalPages = Math.ceil(transactions.length / transactionsPerPage);
             const startIndex = (currentPage - 1) * transactionsPerPage;
@@ -654,6 +646,7 @@ const BudgetPage = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <button
                           onClick={() => handleDeleteTransaction(tx.id)}
+                          aria-label="Удалить транзакцию"
                           className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-600"
                           title="Удалить транзакцию"
                         >
@@ -669,7 +662,7 @@ const BudgetPage = () => {
             {/* Пагинация */}
             {totalPages > 1 && (
               <div className="mt-4 flex items-center justify-between">
-                <div className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="stat-label text-sm text-gray-600 dark:text-gray-400">
                   Показано {startIndex + 1}-{Math.min(endIndex, transactions.length)} из {transactions.length}
                 </div>
                 <div className="flex items-center space-x-2">
@@ -735,8 +728,8 @@ const BudgetPage = () => {
       {/* Accounts Tab */}
       {activeTab === 'accounts' && (
         <div className="space-y-6">
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
-            <p className="text-sm text-blue-800 dark:text-blue-200">
+          <div className="rounded-2xl bg-gray-100/70 dark:bg-white/5 p-4 mb-4">
+            <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
               <strong>Счета</strong> — управление вашими финансовыми счетами (банковские карты, наличные, сберегательные счета и т.д.). 
               Позволяет создавать новые счета, указывать валюту и отмечать счета как сберегательные. 
               Все транзакции привязываются к конкретным счетам для точного учета средств.
@@ -745,7 +738,7 @@ const BudgetPage = () => {
           <div className="card">
             <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-gray-100">Счета</h2>
           {accounts.length === 0 ? (
-            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+            <div className="empty-state text-center py-8 text-gray-500 dark:text-gray-400">
               Счетов пока нет. Создайте первый счет.
             </div>
           ) : (
@@ -757,6 +750,7 @@ const BudgetPage = () => {
                 >
                   <button
                     onClick={() => handleDeleteAccount(account.id)}
+                    aria-label={`Удалить счёт «${account.title}»`}
                     className="absolute top-2 right-2 text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-600"
                     title="Удалить счет"
                   >
@@ -777,21 +771,22 @@ const BudgetPage = () => {
       {/* Obligations Tab */}
       {activeTab === 'obligations' && (
         <div className="space-y-6">
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
-            <p className="text-sm text-blue-800 dark:text-blue-200">
+          <div className="rounded-2xl bg-gray-100/70 dark:bg-white/5 p-4 mb-4">
+            <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
               <strong>Обязательные платежи</strong> — управление регулярными обязательными платежами (кредиты, коммунальные услуги, подписки и т.д.). 
               Позволяет отслеживать сроки платежей, отмечать выполненные обязательства и видеть общую сумму обязательств за период.
             </p>
           </div>
           {/* Form for adding obligation */}
           <div className="card">
-            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">Обязательные платежи</h3>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <h2 className="section-heading text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">Обязательные платежи</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label htmlFor="budget-obligation-title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Название
                 </label>
                 <input
+                  id="budget-obligation-title"
                   type="text"
                   value={newObligation.title}
                   onChange={(e) => setNewObligation({ ...newObligation, title: e.target.value })}
@@ -800,20 +795,23 @@ const BudgetPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label htmlFor="budget-obligation-date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Дата
                 </label>
                 <DatePicker
+                  id="budget-obligation-date"
+                  label="Дата обязательного платежа"
                   value={newObligation.due_date}
                   onChange={(value) => setNewObligation({ ...newObligation, due_date: value })}
                   placeholder="дд.мм.гггг"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label htmlFor="budget-obligation-amount" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Сумма
                 </label>
                 <input
+                  id="budget-obligation-amount"
                   type="number"
                   step="0.01"
                   value={newObligation.amount || ''}
@@ -825,10 +823,11 @@ const BudgetPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label htmlFor="budget-obligation-currency" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Валюта
                 </label>
                 <input
+                  id="budget-obligation-currency"
                   type="text"
                   value={newObligation.currency}
                   onChange={(e) => setNewObligation({ ...newObligation, currency: e.target.value.toUpperCase() })}
@@ -931,6 +930,7 @@ const BudgetPage = () => {
                             <label className="relative inline-flex items-center cursor-pointer">
                               <input
                                 type="checkbox"
+                                aria-label={`Платёж «${obligation.title}» выполнен`}
                                 checked={obligation.is_done}
                                 onChange={async (e) => {
                                   try {
@@ -1023,18 +1023,19 @@ const BudgetPage = () => {
       {/* Year Dashboard Tab */}
       {activeTab === 'year' && (
         <div className="space-y-6">
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
-            <p className="text-sm text-blue-800 dark:text-blue-200">
+          <div className="rounded-2xl bg-gray-100/70 dark:bg-white/5 p-4 mb-4">
+            <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
               <strong>Годовой обзор</strong> — комплексная аналитика за выбранный год. 
               Показывает динамику доходов и расходов по месяцам, распределение по категориям, топ категорий, 
               статистику по сбережениям и балансу. Помогает анализировать финансовые тренды и планировать бюджет на следующий год.
             </p>
           </div>
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Годовой обзор</h2>
+            <h2 className="section-heading text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Годовой обзор</h2>
             <div className="flex items-center space-x-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Год:</label>
+              <label htmlFor="budget-year" className="text-sm font-medium text-gray-700 dark:text-gray-300">Год:</label>
               <YearPicker
+                id="budget-year"
                 value={selectedYear}
                 onChange={setSelectedYear}
               />
@@ -1042,7 +1043,7 @@ const BudgetPage = () => {
           </div>
 
           {yearLoading ? (
-            <div className="text-center py-8 text-gray-500 dark:text-gray-400">Загрузка...</div>
+            <div className="empty-state text-center py-8 text-gray-500 dark:text-gray-400">Загрузка...</div>
           ) : yearSummary ? (
             <YearDashboard
               data={yearSummary}
@@ -1060,7 +1061,7 @@ const BudgetPage = () => {
               }}
             />
           ) : (
-            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+            <div className="empty-state text-center py-8 text-gray-500 dark:text-gray-400">
               Нет данных за выбранный год
             </div>
           )}
@@ -1070,8 +1071,8 @@ const BudgetPage = () => {
       {/* Categories Tab */}
       {activeTab === 'categories' && (
         <div className="space-y-6">
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
-            <p className="text-sm text-blue-800 dark:text-blue-200">
+          <div className="rounded-2xl bg-gray-100/70 dark:bg-white/5 p-4 mb-4">
+            <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
               <strong>Категории</strong> — система классификации доходов и расходов. 
               Позволяет создавать категории для группировки транзакций (например, "Продукты", "Транспорт", "Зарплата"). 
               Категории используются для анализа структуры бюджета и построения графиков распределения средств.
@@ -1079,9 +1080,9 @@ const BudgetPage = () => {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="card">
-            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
+            <h2 className="section-heading text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
               Категории доходов ({incomeCategories.length})
-            </h3>
+            </h2>
             {incomeCategories.length === 0 ? (
               <p className="text-sm text-gray-500 dark:text-gray-400">Нет категорий доходов</p>
             ) : (
@@ -1094,6 +1095,7 @@ const BudgetPage = () => {
                     <span className="text-sm text-gray-900 dark:text-gray-100">{cat.name}</span>
                     <button
                       onClick={() => handleDeleteCategory(cat.id)}
+                      aria-label={`Удалить категорию «${cat.name}»`}
                       className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-600 transition-colors"
                       title="Удалить категорию"
                     >
@@ -1105,9 +1107,9 @@ const BudgetPage = () => {
             )}
           </div>
           <div className="card">
-            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
+            <h2 className="section-heading text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
               Категории расходов ({expenseCategories.length})
-            </h3>
+            </h2>
             {expenseCategories.length === 0 ? (
               <p className="text-sm text-gray-500 dark:text-gray-400">Нет категорий расходов</p>
             ) : (
@@ -1129,6 +1131,7 @@ const BudgetPage = () => {
                         <div className="flex items-center space-x-2">
                           <button
                             onClick={() => setEditingCategory(cat)}
+                            aria-label={`Редактировать категорию «${cat.name}»`}
                             className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-600 transition-colors"
                             title="Редактировать категорию"
                           >
@@ -1136,6 +1139,7 @@ const BudgetPage = () => {
                           </button>
                           <button
                             onClick={() => handleDeleteCategory(cat.id)}
+                      aria-label={`Удалить категорию «${cat.name}»`}
                             className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-600 transition-colors"
                             title="Удалить категорию"
                           >
@@ -1185,15 +1189,20 @@ const BudgetPage = () => {
 
       {/* Add Transaction Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">Новая транзакция</h3>
+        <Modal
+          isOpen
+          onClose={() => { setShowAddModal(false); setShowAccountModal(false); setShowCategoryModal(false); setEditingCategory(null); }}
+          title={showAddModal ? 'Новая транзакция' : showAccountModal ? 'Новый счёт' : showCategoryModal ? 'Новая категория' : 'Редактировать категорию'}
+          className="max-w-md"
+        >
+          <div className="space-y-5">
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label htmlFor="budget-transaction-type" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Тип
                 </label>
                 <select
+                  id="budget-transaction-type"
                   value={newTransaction.type}
                   onChange={(e) => {
                     const newType = e.target.value as any;
@@ -1212,10 +1221,11 @@ const BudgetPage = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label htmlFor="budget-transaction-account" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   {newTransaction.type === 'transfer' ? 'Счет отправителя' : 'Счет'}
                 </label>
                 <select
+                  id="budget-transaction-account"
                   value={newTransaction.account_id}
                   onChange={(e) =>
                     setNewTransaction({ ...newTransaction, account_id: parseInt(e.target.value) })
@@ -1234,10 +1244,11 @@ const BudgetPage = () => {
               </div>
               {newTransaction.type === 'transfer' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="budget-transaction-recipient" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Счет получателя
                   </label>
                   <select
+                    id="budget-transaction-recipient"
                     value={newTransaction.contra_account_id}
                     onChange={(e) =>
                       setNewTransaction({
@@ -1263,10 +1274,11 @@ const BudgetPage = () => {
               )}
               {newTransaction.type !== 'transfer' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="budget-transaction-category" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Категория
                   </label>
                   <select
+                    id="budget-transaction-category"
                     value={newTransaction.category_id}
                     onChange={(e) =>
                       setNewTransaction({ ...newTransaction, category_id: parseInt(e.target.value) })
@@ -1285,10 +1297,11 @@ const BudgetPage = () => {
                 </div>
               )}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label htmlFor="budget-transaction-amount" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Сумма
                 </label>
                 <input
+                  id="budget-transaction-amount"
                   type="number"
                   step="0.01"
                   value={newTransaction.amount || ''}
@@ -1299,8 +1312,10 @@ const BudgetPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Дата</label>
+                <label htmlFor="budget-transaction-date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Дата</label>
                 <DatePicker
+                  id="budget-transaction-date"
+                  label="Дата транзакции"
                   value={newTransaction.occurred_at}
                   onChange={(value) =>
                     setNewTransaction({ ...newTransaction, occurred_at: value })
@@ -1309,8 +1324,9 @@ const BudgetPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Описание</label>
+                <label htmlFor="budget-transaction-description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Описание</label>
                 <textarea
+                  id="budget-transaction-description"
                   value={newTransaction.description}
                   onChange={(e) =>
                     setNewTransaction({ ...newTransaction, description: e.target.value })
@@ -1329,18 +1345,23 @@ const BudgetPage = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Add Account Modal */}
       {showAccountModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">Новый счет</h3>
+        <Modal
+          isOpen
+          onClose={() => { setShowAddModal(false); setShowAccountModal(false); setShowCategoryModal(false); setEditingCategory(null); }}
+          title={showAddModal ? 'Новая транзакция' : showAccountModal ? 'Новый счёт' : showCategoryModal ? 'Новая категория' : 'Редактировать категорию'}
+          className="max-w-md"
+        >
+          <div className="space-y-5">
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Название</label>
+                <label htmlFor="budget-account-title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Название</label>
                 <input
+                  id="budget-account-title"
                   type="text"
                   value={newAccount.title}
                   onChange={(e) => setNewAccount({ ...newAccount, title: e.target.value })}
@@ -1349,8 +1370,9 @@ const BudgetPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Валюта</label>
+                <label htmlFor="budget-account-currency" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Валюта</label>
                 <select
+                  id="budget-account-currency"
                   value={newAccount.currency}
                   onChange={(e) => setNewAccount({ ...newAccount, currency: e.target.value })}
                   className="input"
@@ -1363,7 +1385,8 @@ const BudgetPage = () => {
               <div className="flex items-center">
                 <button
                   type="button"
-                  aria-label={newAccount.is_savings ? 'Выключить' : 'Включить'}
+                  aria-label="Сберегательный счёт"
+                  aria-pressed={newAccount.is_savings}
                   onClick={() => setNewAccount({ ...newAccount, is_savings: !newAccount.is_savings })}
                   className={`h-5 w-5 rounded border-2 flex items-center justify-center shrink-0 ${
                     newAccount.is_savings
@@ -1387,18 +1410,23 @@ const BudgetPage = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Add Category Modal */}
       {showCategoryModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-semibold mb-4">Новая категория</h3>
+        <Modal
+          isOpen
+          onClose={() => { setShowAddModal(false); setShowAccountModal(false); setShowCategoryModal(false); setEditingCategory(null); }}
+          title={showAddModal ? 'Новая транзакция' : showAccountModal ? 'Новый счёт' : showCategoryModal ? 'Новая категория' : 'Редактировать категорию'}
+          className="max-w-md"
+        >
+          <div className="space-y-5">
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Тип</label>
+                <label htmlFor="budget-category-kind" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Тип</label>
                 <select
+                  id="budget-category-kind"
                   value={newCategory.kind}
                   onChange={(e) =>
                     setNewCategory({ ...newCategory, kind: e.target.value as 'income' | 'expense' })
@@ -1410,8 +1438,9 @@ const BudgetPage = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Название</label>
+                <label htmlFor="budget-category-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Название</label>
                 <input
+                  id="budget-category-name"
                   type="text"
                   value={newCategory.name}
                   onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
@@ -1421,10 +1450,11 @@ const BudgetPage = () => {
               </div>
               {newCategory.kind === 'expense' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="budget-category-limit" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Лимит на месяц (руб.)
                   </label>
                   <input
+                    id="budget-category-limit"
                     type="number"
                     step="0.01"
                     min="0"
@@ -1448,18 +1478,23 @@ const BudgetPage = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Edit Category Modal */}
       {editingCategory && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">Редактировать категорию</h3>
+        <Modal
+          isOpen
+          onClose={() => { setShowAddModal(false); setShowAccountModal(false); setShowCategoryModal(false); setEditingCategory(null); }}
+          title={showAddModal ? 'Новая транзакция' : showAccountModal ? 'Новый счёт' : showCategoryModal ? 'Новая категория' : 'Редактировать категорию'}
+          className="max-w-md"
+        >
+          <div className="space-y-5">
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Название</label>
+                <label htmlFor="budget-edit-category-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Название</label>
                 <input
+                  id="budget-edit-category-name"
                   type="text"
                   value={editingCategory.name}
                   onChange={(e) => setEditingCategory({ ...editingCategory, name: e.target.value })}
@@ -1469,10 +1504,11 @@ const BudgetPage = () => {
               </div>
               {editingCategory.kind === 'expense' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="budget-edit-category-limit" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Лимит на месяц (руб.)
                   </label>
                   <input
+                    id="budget-edit-category-limit"
                     type="number"
                     step="0.01"
                     min="0"
@@ -1496,7 +1532,7 @@ const BudgetPage = () => {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Confirm Dialog */}

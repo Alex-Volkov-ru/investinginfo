@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Modal } from '../ui/Modal';
 import { BudgetCategory } from '../../types';
 
 interface AddCardModalProps {
@@ -16,16 +16,7 @@ export function AddCardModal({ isOpen, kind, categories, onClose, onSubmit }: Ad
   const label = kind === 'income' ? 'доход' : 'расход';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-md p-6">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 capitalize">
-            Новый {label}
-          </h3>
-          <button type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+    <Modal isOpen={isOpen} onClose={onClose} title={`Новый ${label}`} description="Добавьте карточку в ваш финансовый план." className="max-w-md !rounded-[20px]">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -42,19 +33,19 @@ export function AddCardModal({ isOpen, kind, categories, onClose, onSubmit }: Ad
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Название
             </label>
-            <input name="title" className="input" placeholder={kind === 'income' ? 'Зарплата' : 'Продукты'} autoFocus />
+            <input name="title" aria-label="Название карточки" className="input" placeholder={kind === 'income' ? 'Зарплата' : 'Продукты'} autoFocus />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Сумма, ₽
             </label>
-            <input name="amount" type="number" min={0} className="input" placeholder="0" />
+            <input name="amount" aria-label="Сумма в рублях" type="number" min={0} className="input" placeholder="0" />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Категория из бюджета
             </label>
-            <select name="category_id" className="input">
+            <select name="category_id" aria-label="Категория из бюджета" className="input">
               <option value="">— без категории —</option>
               {filtered.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -75,7 +66,6 @@ export function AddCardModal({ isOpen, kind, categories, onClose, onSubmit }: Ad
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

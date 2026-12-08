@@ -1,5 +1,6 @@
-import { HelpCircle, X } from 'lucide-react';
+import { HelpCircle, X } from '../LocalIcons';
 import { HELP_STORAGE_KEY } from '../../lib/whiteboardUtils';
+import { Modal } from '../ui/Modal';
 
 interface WhiteboardHelpProps {
   showBanner: boolean;
@@ -54,7 +55,7 @@ const HELP_SECTIONS = [
 
 export function WhiteboardHelpBanner({ onDismiss, onLearnMore }: { onDismiss: () => void; onLearnMore: () => void }) {
   return (
-    <div className="mx-4 mb-3 flex items-start gap-3 rounded-xl border-2 border-sky-300 bg-sky-50 px-4 py-3 shadow-md dark:border-sky-600 dark:bg-slate-800 dark:shadow-lg">
+    <div className="flex items-start gap-3 rounded-[20px] border border-blue-100 bg-blue-50/60 px-4 py-3 dark:border-blue-900/40 dark:bg-blue-950/20">
       <HelpCircle className="h-5 w-5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-sky-950 dark:text-sky-50">
@@ -87,18 +88,8 @@ export function WhiteboardHelpModal({ isOpen, onClose }: { isOpen: boolean; onCl
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <HelpCircle className="h-5 w-5 text-primary-500" />
-            Как пользоваться доской
-          </h3>
-          <button type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
+    <Modal isOpen={isOpen} onClose={onClose} title="Как пользоваться доской" className="max-w-lg !rounded-[20px]">
+        <div className="space-y-4">
           {HELP_SECTIONS.map((section) => (
             <div key={section.title}>
               <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">{section.title}</h4>
@@ -111,8 +102,7 @@ export function WhiteboardHelpModal({ isOpen, onClose }: { isOpen: boolean; onCl
             Понятно
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 

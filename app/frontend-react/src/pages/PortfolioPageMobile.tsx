@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { BootstrapIcon } from '../components/BootstrapIcon';
-import 'bootstrap-icons/font/bootstrap-icons.css';
 import { format } from 'date-fns';
 import { portfolioService } from '../services/portfolioService';
 import { userService } from '../services/userService';
 import { Portfolio, PositionFull, ResolveItem } from '../types';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Modal } from '../components/ui/Modal';
+import { Tooltip } from '../components/ui/Tooltip';
 import { PortfolioCharts } from '../components/PortfolioCharts';
 import { usePortfolioQuotes } from '../hooks/usePortfolioQuotes';
 import {
@@ -312,53 +313,85 @@ const PortfolioPageMobile = () => {
     setExpandedGroups((prev) => ({ ...prev, [group]: !prev[group] }));
   };
 
+  const closeDialog = () => {
+    if (showAddModal) setNewPortfolioTitle('');
+    if (showAddPositionModal) {
+      setTickerSearch('');
+      setSearchResults([]);
+      setSelectedInstrument(null);
+      setQuantity('');
+      setAvgPrice('');
+      setInstrumentType('share');
+    }
+    if (showEditModal) setEditingPosition(null);
+    if (showTokenModal) setTinkoffToken('');
+    setShowAddModal(false);
+    setShowAddPositionModal(false);
+    setShowEditModal(false);
+    setShowTokenModal(false);
+  };
+
+  const refreshQuotesButton = (
+    <button
+      type="button"
+      onClick={() => void refreshQuotes()}
+      disabled={quotesLoading}
+      className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg active:bg-gray-300 dark:active:bg-gray-600 disabled:opacity-50"
+      aria-label="Обновить котировки"
+    >
+      <BootstrapIcon name="arrow-clockwise" size={20} className={quotesLoading ? 'animate-spin' : ''} />
+    </button>
+  );
+
   return (
     <div className="px-4 py-4 space-y-4">
       {/* Header with Actions */}
-      <div className="flex justify-between items-center">
-        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Инвестиции</h1>
-        <div className="flex space-x-2">
-          <button
-            data-tour="portfolio-token"
-            onClick={() => setShowTokenModal(true)}
-            className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border ${
-              hasTinkoffToken
-                ? 'border-green-500 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20'
-                : 'border-yellow-500 text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20'
-            }`}
-            title={hasTinkoffToken ? 'Токен Тинькофф настроен' : 'Настроить токен Тинькофф'}
-          >
-            <BootstrapIcon name={hasTinkoffToken ? 'check-circle-fill' : 'key-fill'} size={20} />
-          </button>
-          {positions.length > 0 && hasTinkoffToken && (
+      <div className="page-header space-y-4">
+        <div>
+          <p className="page-eyebrow">Капитал</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Инвестиции</h1>
+          <p className="page-description mt-2">Ваш портфель в деталях.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Tooltip content={hasTinkoffToken ? 'Токен Тинькофф настроен. Нажмите, чтобы заменить или удалить его.' : 'Подключить токен Тинькофф для актуальных котировок.'}>
             <button
-              type="button"
-              onClick={() => void refreshQuotes()}
-              disabled={quotesLoading}
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg active:bg-gray-300 dark:active:bg-gray-600 disabled:opacity-50"
-              title="Обновить котировки"
+              data-tour="portfolio-token"
+              aria-label="Настроить токен Тинькофф"
+              onClick={() => setShowTokenModal(true)}
+              className="btn btn-secondary min-w-[44px] min-h-[44px] flex items-center justify-center"
             >
-              <BootstrapIcon name="arrow-clockwise" size={20} className={quotesLoading ? 'animate-spin' : ''} />
+              <BootstrapIcon name={hasTinkoffToken ? 'check-circle-fill' : 'key-fill'} size={20} />
             </button>
+          </Tooltip>
+          {positions.length > 0 && hasTinkoffToken && (
+            quotesLoading ? refreshQuotesButton : (
+              <Tooltip content="Загрузить актуальные котировки для позиций портфеля.">
+                {refreshQuotesButton}
+              </Tooltip>
+            )
           )}
           {selectedPortfolio && (
-            <button
-              data-tour="portfolio-add-position"
-              onClick={() => setShowAddPositionModal(true)}
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-primary-600 text-white rounded-lg active:bg-primary-700"
-              title="Добавить позицию"
-            >
-              <BootstrapIcon name="plus-lg" size={20} />
-            </button>
+            <Tooltip content="Добавить инструмент в выбранный портфель.">
+              <button
+                data-tour="portfolio-add-position"
+                onClick={() => setShowAddPositionModal(true)}
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-primary-600 text-white rounded-lg active:bg-primary-700"
+                aria-label="Добавить позицию"
+              >
+                <BootstrapIcon name="plus-lg" size={20} />
+              </button>
+            </Tooltip>
           )}
-          <button
-            data-tour="portfolio-new-portfolio"
-            onClick={() => setShowAddModal(true)}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg active:bg-gray-300 dark:active:bg-gray-600"
-            title="Новый портфель"
-          >
-            <BootstrapIcon name="folder-plus" size={20} />
-          </button>
+          <Tooltip content="Создать отдельный инвестиционный портфель.">
+            <button
+              data-tour="portfolio-new-portfolio"
+              onClick={() => setShowAddModal(true)}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg active:bg-gray-300 dark:active:bg-gray-600"
+              aria-label="Создать портфель"
+            >
+              <BootstrapIcon name="folder-plus" size={20} />
+            </button>
+          </Tooltip>
         </div>
       </div>
 
@@ -397,7 +430,7 @@ const PortfolioPageMobile = () => {
       )}
 
       {portfolios.length === 0 && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 text-center border-2 border-dashed border-gray-200 dark:border-gray-700">
+        <div className="card empty-state py-10 text-center">
           <BootstrapIcon name="graph-up-arrow" size={32} className="text-primary-500 mx-auto mb-2" />
           <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">Создайте портфель</h2>
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
@@ -429,61 +462,44 @@ const PortfolioPageMobile = () => {
 
       {/* Summary Cards */}
       {selectedPortfolio && positions.length > 0 && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow" data-tour="portfolio-summary">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="text-center">
-              <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">ВСЕГО</div>
-              <div className="text-base font-bold text-gray-900 dark:text-gray-100">
-                {totalValue.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })}
-              </div>
+        <div className="grid grid-cols-2 gap-3" data-tour="portfolio-summary">
+          {[
+            { label: 'Стоимость портфеля', value: totalValue },
+            { label: 'Акции', value: sharesValue },
+            { label: 'ОФЗ', value: bondsValue },
+            { label: 'Фонды', value: etfsValue },
+          ].map((metric) => (
+            <div key={metric.label} className="card stat-card min-w-0 p-4">
+              <p className="stat-label text-xs">{metric.label}</p>
+              <p className="stat-value mt-2 text-lg font-semibold tracking-tight tabular-nums break-words text-gray-900 dark:text-gray-100">
+                {metric.value.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })}
+              </p>
             </div>
-            <div className="text-center">
-              <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">АКЦИИ</div>
-              <div className="text-base font-bold text-gray-900 dark:text-gray-100">
-                {sharesValue.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })}
-              </div>
-            </div>
-            <div className="text-center">
-              <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">ОФЗ</div>
-              <div className="text-base font-bold text-gray-900 dark:text-gray-100">
-                {bondsValue.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })}
-              </div>
-            </div>
-            <div className="text-center">
-              <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">ФОНДЫ</div>
-              <div className="text-base font-bold text-gray-900 dark:text-gray-100">
-                {etfsValue.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })}
-              </div>
-            </div>
-          </div>
-          <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
-            <div className="text-center">
-              <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">P/L</div>
-              <div className={`text-base font-bold flex items-center justify-center ${
-                totalPnL >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
-              }`}>
-                <BootstrapIcon name={totalPnL >= 0 ? 'arrow-up' : 'arrow-down'} size={16} className="mr-1" />
-                <span>{totalPnL.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })}</span>
-                <span className="text-sm ml-1">({totalPnLPercent >= 0 ? '+' : ''}{totalPnLPercent.toFixed(2)}%)</span>
-              </div>
-            </div>
+          ))}
+          <div className="card stat-card col-span-2 p-4">
+            <p className="stat-label">Прибыль / убыток</p>
+            <p className={`stat-value mt-2 text-2xl font-semibold tracking-tight tabular-nums ${totalPnL >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+              {totalPnL.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })}
+            </p>
+            <p className="stat-note mt-1">{totalPnLPercent >= 0 ? '+' : ''}{totalPnLPercent.toFixed(2)}% к стоимости покупки</p>
           </div>
         </div>
       )}
 
       {/* Portfolio Selector */}
       {portfolios.length > 0 && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow" data-tour="portfolio-select">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <div className="card p-4" data-tour="portfolio-select">
+          <label htmlFor="portfolio-mobile-selector" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Выберите портфель
           </label>
           <select
+            id="portfolio-mobile-selector"
             value={selectedPortfolio?.id || ''}
             onChange={(e) => {
               const portfolio = portfolios.find((p) => p.id === parseInt(e.target.value));
               setSelectedPortfolio(portfolio || null);
             }}
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+            className="input min-h-[44px]"
           >
             {portfolios.map((p) => (
               <option key={p.id} value={p.id}>
@@ -496,13 +512,15 @@ const PortfolioPageMobile = () => {
 
       {/* Positions */}
       {selectedPortfolio && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow" data-tour="portfolio-positions">
-          <h2 className="text-lg font-semibold p-4 text-gray-900 dark:text-gray-100 border-b border-gray-200 dark:border-gray-700">ПОЗИЦИИ</h2>
+        <div className="card overflow-hidden p-0" data-tour="portfolio-positions">
+          <h2 className="section-heading text-lg font-semibold p-4 text-gray-900 dark:text-gray-100 border-b border-gray-200 dark:border-gray-700">Позиции</h2>
           {loading ? (
             <div className="text-center py-8 text-gray-500 dark:text-gray-400">Загрузка...</div>
           ) : positions.length === 0 ? (
-            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-              Позиций пока нет. Добавьте первую позицию.
+            <div className="empty-state px-5 py-10 text-center">
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">Здесь появятся ваши активы</h3>
+              <p className="page-description mt-2 mb-5">Добавьте первую позицию в портфель.</p>
+              <button type="button" className="btn btn-primary min-h-[44px]" onClick={() => setShowAddPositionModal(true)}>Добавить позицию</button>
             </div>
           ) : (
             <div className="space-y-2 p-2">
@@ -511,6 +529,7 @@ const PortfolioPageMobile = () => {
                 <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
                   <button
                     onClick={() => toggleGroup('shares')}
+                    aria-expanded={expandedGroups.shares}
                     className="w-full flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600"
                   >
                     <div className="flex items-center">
@@ -541,20 +560,24 @@ const PortfolioPageMobile = () => {
                                 </div>
                               </div>
                               <div className="flex space-x-2">
-                                <button
-                                  onClick={() => handleEditPosition(position)}
-                                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-blue-600 dark:text-blue-400 active:bg-blue-50 dark:active:bg-blue-900/20 rounded"
-                                  title="Редактировать"
-                                >
-                                  <BootstrapIcon name="pencil" size={16} />
-                                </button>
-                                <button
-                                  onClick={() => handleDeletePosition(position.id)}
-                                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-red-600 dark:text-red-400 active:bg-red-50 dark:active:bg-red-900/20 rounded"
-                                  title="Удалить"
-                                >
-                                  <BootstrapIcon name="trash" size={16} />
-                                </button>
+                                <Tooltip content="Изменить количество и среднюю цену покупки.">
+                                  <button
+                                    onClick={() => handleEditPosition(position)}
+                                    aria-label={`Редактировать позицию ${position.instrument?.ticker || position.figi}`}
+                                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-blue-600 dark:text-blue-400 active:bg-blue-50 dark:active:bg-blue-900/20 rounded"
+                                  >
+                                    <BootstrapIcon name="pencil" size={16} />
+                                  </button>
+                                </Tooltip>
+                                <Tooltip content="Удалить позицию из портфеля.">
+                                  <button
+                                    onClick={() => handleDeletePosition(position.id)}
+                                    aria-label={`Удалить позицию ${position.instrument?.ticker || position.figi}`}
+                                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-red-600 dark:text-red-400 active:bg-red-50 dark:active:bg-red-900/20 rounded"
+                                  >
+                                    <BootstrapIcon name="trash" size={16} />
+                                  </button>
+                                </Tooltip>
                               </div>
                             </div>
                             <div className="grid grid-cols-2 gap-2 text-xs">
@@ -598,6 +621,7 @@ const PortfolioPageMobile = () => {
                 <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
                   <button
                     onClick={() => toggleGroup('bonds')}
+                    aria-expanded={expandedGroups.bonds}
                     className="w-full flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600"
                   >
                     <div className="flex items-center">
@@ -628,20 +652,24 @@ const PortfolioPageMobile = () => {
                                 </div>
                               </div>
                               <div className="flex space-x-2">
-                                <button
-                                  onClick={() => handleEditPosition(position)}
-                                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-blue-600 dark:text-blue-400 active:bg-blue-50 dark:active:bg-blue-900/20 rounded"
-                                  title="Редактировать"
-                                >
-                                  <BootstrapIcon name="pencil" size={16} />
-                                </button>
-                                <button
-                                  onClick={() => handleDeletePosition(position.id)}
-                                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-red-600 dark:text-red-400 active:bg-red-50 dark:active:bg-red-900/20 rounded"
-                                  title="Удалить"
-                                >
-                                  <BootstrapIcon name="trash" size={16} />
-                                </button>
+                                <Tooltip content="Изменить количество и среднюю цену покупки.">
+                                  <button
+                                    onClick={() => handleEditPosition(position)}
+                                    aria-label={`Редактировать позицию ${position.instrument?.ticker || position.figi}`}
+                                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-blue-600 dark:text-blue-400 active:bg-blue-50 dark:active:bg-blue-900/20 rounded"
+                                  >
+                                    <BootstrapIcon name="pencil" size={16} />
+                                  </button>
+                                </Tooltip>
+                                <Tooltip content="Удалить позицию из портфеля.">
+                                  <button
+                                    onClick={() => handleDeletePosition(position.id)}
+                                    aria-label={`Удалить позицию ${position.instrument?.ticker || position.figi}`}
+                                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-red-600 dark:text-red-400 active:bg-red-50 dark:active:bg-red-900/20 rounded"
+                                  >
+                                    <BootstrapIcon name="trash" size={16} />
+                                  </button>
+                                </Tooltip>
                               </div>
                             </div>
                             <div className="grid grid-cols-2 gap-2 text-xs">
@@ -685,6 +713,7 @@ const PortfolioPageMobile = () => {
                 <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
                   <button
                     onClick={() => toggleGroup('etfs')}
+                    aria-expanded={expandedGroups.etfs}
                     className="w-full flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600"
                   >
                     <div className="flex items-center">
@@ -715,20 +744,24 @@ const PortfolioPageMobile = () => {
                                 </div>
                               </div>
                               <div className="flex space-x-2">
-                                <button
-                                  onClick={() => handleEditPosition(position)}
-                                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-blue-600 dark:text-blue-400 active:bg-blue-50 dark:active:bg-blue-900/20 rounded"
-                                  title="Редактировать"
-                                >
-                                  <BootstrapIcon name="pencil" size={16} />
-                                </button>
-                                <button
-                                  onClick={() => handleDeletePosition(position.id)}
-                                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-red-600 dark:text-red-400 active:bg-red-50 dark:active:bg-red-900/20 rounded"
-                                  title="Удалить"
-                                >
-                                  <BootstrapIcon name="trash" size={16} />
-                                </button>
+                                <Tooltip content="Изменить количество и среднюю цену покупки.">
+                                  <button
+                                    onClick={() => handleEditPosition(position)}
+                                    aria-label={`Редактировать позицию ${position.instrument?.ticker || position.figi}`}
+                                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-blue-600 dark:text-blue-400 active:bg-blue-50 dark:active:bg-blue-900/20 rounded"
+                                  >
+                                    <BootstrapIcon name="pencil" size={16} />
+                                  </button>
+                                </Tooltip>
+                                <Tooltip content="Удалить позицию из портфеля.">
+                                  <button
+                                    onClick={() => handleDeletePosition(position.id)}
+                                    aria-label={`Удалить позицию ${position.instrument?.ticker || position.figi}`}
+                                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-red-600 dark:text-red-400 active:bg-red-50 dark:active:bg-red-900/20 rounded"
+                                  >
+                                    <BootstrapIcon name="trash" size={16} />
+                                  </button>
+                                </Tooltip>
                               </div>
                             </div>
                             <div className="grid grid-cols-2 gap-2 text-xs">
@@ -772,6 +805,7 @@ const PortfolioPageMobile = () => {
                 <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
                   <button
                     onClick={() => toggleGroup('other')}
+                    aria-expanded={expandedGroups.other}
                     className="w-full flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600"
                   >
                     <div className="flex items-center">
@@ -802,20 +836,24 @@ const PortfolioPageMobile = () => {
                                 </div>
                               </div>
                               <div className="flex space-x-2">
-                                <button
-                                  onClick={() => handleEditPosition(position)}
-                                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-blue-600 dark:text-blue-400 active:bg-blue-50 dark:active:bg-blue-900/20 rounded"
-                                  title="Редактировать"
-                                >
-                                  <BootstrapIcon name="pencil" size={16} />
-                                </button>
-                                <button
-                                  onClick={() => handleDeletePosition(position.id)}
-                                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-red-600 dark:text-red-400 active:bg-red-50 dark:active:bg-red-900/20 rounded"
-                                  title="Удалить"
-                                >
-                                  <BootstrapIcon name="trash" size={16} />
-                                </button>
+                                <Tooltip content="Изменить количество и среднюю цену покупки.">
+                                  <button
+                                    onClick={() => handleEditPosition(position)}
+                                    aria-label={`Редактировать позицию ${position.instrument?.ticker || position.figi}`}
+                                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-blue-600 dark:text-blue-400 active:bg-blue-50 dark:active:bg-blue-900/20 rounded"
+                                  >
+                                    <BootstrapIcon name="pencil" size={16} />
+                                  </button>
+                                </Tooltip>
+                                <Tooltip content="Удалить позицию из портфеля.">
+                                  <button
+                                    onClick={() => handleDeletePosition(position.id)}
+                                    aria-label={`Удалить позицию ${position.instrument?.ticker || position.figi}`}
+                                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-red-600 dark:text-red-400 active:bg-red-50 dark:active:bg-red-900/20 rounded"
+                                  >
+                                    <BootstrapIcon name="trash" size={16} />
+                                  </button>
+                                </Tooltip>
                               </div>
                             </div>
                             <div className="grid grid-cols-2 gap-2 text-xs">
@@ -860,26 +898,22 @@ const PortfolioPageMobile = () => {
 
       {/* Add Portfolio Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
-          <div className="bg-white dark:bg-gray-800 w-full rounded-t-xl p-4 pb-safe-bottom">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Создать портфель</h3>
-              <button
-                onClick={() => {
-                  setShowAddModal(false);
-                  setNewPortfolioTitle('');
-                }}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-500 dark:text-gray-400 active:bg-gray-100 dark:active:bg-gray-700 rounded-lg"
-              >
-                <BootstrapIcon name="x-lg" size={20} />
-              </button>
-            </div>
+        <Modal
+          isOpen
+          onClose={closeDialog}
+          title={showAddModal ? 'Создать портфель' : showAddPositionModal ? 'Добавить позицию' : showEditModal ? 'Редактировать позицию' : 'Токен Тинькофф'}
+          className="max-w-md"
+        >
+          <div className="space-y-5 pb-safe-bottom">
+            <label htmlFor="portfolio-mobile-title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Название портфеля</label>
+            <p className="page-description mb-5">Брокерский счёт или инвестиционная цель.</p>
             <input
+              id="portfolio-mobile-title"
               type="text"
-              placeholder="Название портфеля"
+              placeholder="Например, Долгосрочные инвестиции"
               value={newPortfolioTitle}
               onChange={(e) => setNewPortfolioTitle(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 mb-4"
+              className="input min-h-[44px] mb-4"
               autoFocus
             />
             <div className="flex justify-end space-x-3">
@@ -888,60 +922,50 @@ const PortfolioPageMobile = () => {
                   setShowAddModal(false);
                   setNewPortfolioTitle('');
                 }}
-                className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg active:bg-gray-300 dark:active:bg-gray-600 min-h-[44px]"
+                className="btn btn-secondary min-h-[44px]"
               >
                 Отмена
               </button>
               <button
                 onClick={handleCreatePortfolio}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg active:bg-primary-700 min-h-[44px]"
+                className="btn btn-primary min-h-[44px]"
               >
                 Создать
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
-      {/* Add Position Modal - будет очень большой, поэтому я создам упрощенную версию */}
+      {/* Add Position Modal */}
       {showAddPositionModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
-          <div className="bg-white dark:bg-gray-800 w-full rounded-t-xl p-4 pb-safe-bottom max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Добавить позицию</h3>
-              <button
-                onClick={() => {
-                  setShowAddPositionModal(false);
-                  setTickerSearch('');
-                  setSearchResults([]);
-      setSelectedInstrument(null);
-      setQuantity('');
-      setAvgPrice('');
-      setInstrumentType('share');
-                }}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-500 dark:text-gray-400 active:bg-gray-100 dark:active:bg-gray-700 rounded-lg"
-              >
-                <BootstrapIcon name="x-lg" size={20} />
-              </button>
-            </div>
+        <Modal
+          isOpen
+          onClose={closeDialog}
+          title={showAddModal ? 'Создать портфель' : showAddPositionModal ? 'Добавить позицию' : showEditModal ? 'Редактировать позицию' : 'Токен Тинькофф'}
+          className="max-w-md"
+        >
+          <div className="space-y-5 pb-safe-bottom">
 
             {/* Ticker Search */}
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label htmlFor="portfolio-mobile-ticker" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Тикер (например, SBER, GAZP)
               </label>
-              <div className="flex space-x-2">
+              <div className="flex gap-2">
                 <input
+                  id="portfolio-mobile-ticker"
                   type="text"
                   placeholder="Введите тикер"
                   value={tickerSearch}
                   onChange={(e) => setTickerSearch(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleSearchTicker()}
-                  className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                  className="input min-w-0 flex-1 min-h-[44px]"
                   autoFocus
                 />
                 <button
                   onClick={handleSearchTicker}
+                  aria-label={searching ? 'Поиск инструмента' : 'Найти инструмент'}
                   disabled={searching}
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg active:bg-primary-700 min-h-[44px] disabled:opacity-50"
                 >
@@ -953,14 +977,15 @@ const PortfolioPageMobile = () => {
             {/* Search Results */}
             {searchResults.length > 0 && (
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Выберите инструмент:
-                </label>
+                </p>
                 <div className="space-y-2 max-h-48 overflow-y-auto">
                   {searchResults.map((item) => (
                     <button
                       key={item.figi}
                       onClick={() => setSelectedInstrument(item)}
+                      aria-pressed={selectedInstrument?.figi === item.figi}
                       className={`w-full text-left p-3 rounded-lg border transition-colors ${
                         selectedInstrument?.figi === item.figi
                           ? 'border-primary-500 bg-primary-50 dark:bg-primary-900'
@@ -981,13 +1006,14 @@ const PortfolioPageMobile = () => {
             {selectedInstrument && (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label htmlFor="portfolio-mobile-instrument-type" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Тип инструмента
                   </label>
                   <select
+                    id="portfolio-mobile-instrument-type"
                     value={instrumentType}
                     onChange={(e) => setInstrumentType(e.target.value as 'share' | 'bond' | 'etf' | 'other')}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="input min-h-[44px]"
                   >
                     <option value="share">Акции</option>
                     <option value="bond">Облигации</option>
@@ -996,29 +1022,31 @@ const PortfolioPageMobile = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label htmlFor="portfolio-mobile-quantity" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Количество
                   </label>
                   <input
+                    id="portfolio-mobile-quantity"
                     type="number"
                     step="0.01"
                     placeholder="0"
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="input min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label htmlFor="portfolio-mobile-avg-price" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Средняя цена покупки
                   </label>
                   <input
+                    id="portfolio-mobile-avg-price"
                     type="number"
                     step="0.01"
                     placeholder="0"
                     value={avgPrice}
                     onChange={(e) => setAvgPrice(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="input min-h-[44px]"
                   />
                 </div>
                 <div className="flex justify-end space-x-3 pt-4">
@@ -1032,13 +1060,13 @@ const PortfolioPageMobile = () => {
       setAvgPrice('');
       setInstrumentType('share');
                     }}
-                    className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg active:bg-gray-300 dark:active:bg-gray-600 min-h-[44px]"
+                    className="btn btn-secondary min-h-[44px]"
                   >
                     Отмена
                   </button>
                   <button
                     onClick={handleAddPosition}
-                    className="px-4 py-2 bg-primary-600 text-white rounded-lg active:bg-primary-700 min-h-[44px]"
+                    className="btn btn-primary min-h-[44px]"
                   >
                     Добавить
                   </button>
@@ -1046,30 +1074,23 @@ const PortfolioPageMobile = () => {
               </div>
             )}
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Edit Position Modal */}
       {showEditModal && editingPosition && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
-          <div className="bg-white dark:bg-gray-800 w-full rounded-t-xl p-4 pb-safe-bottom">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Редактировать позицию</h3>
-              <button
-                onClick={() => {
-                  setShowEditModal(false);
-                  setEditingPosition(null);
-                }}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-500 dark:text-gray-400 active:bg-gray-100 dark:active:bg-gray-700 rounded-lg"
-              >
-                <BootstrapIcon name="x-lg" size={20} />
-              </button>
-            </div>
+        <Modal
+          isOpen
+          onClose={closeDialog}
+          title={showAddModal ? 'Создать портфель' : showAddPositionModal ? 'Добавить позицию' : showEditModal ? 'Редактировать позицию' : 'Токен Тинькофф'}
+          className="max-w-md"
+        >
+          <div className="space-y-5 pb-safe-bottom">
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Инструмент
-                </label>
+                </p>
                 <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                   <div className="font-medium text-gray-900 dark:text-gray-100">
                     {editingPosition.instrument?.ticker || editingPosition.figi}
@@ -1080,27 +1101,29 @@ const PortfolioPageMobile = () => {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label htmlFor="portfolio-mobile-edit-quantity" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Количество
                 </label>
                 <input
+                  id="portfolio-mobile-edit-quantity"
                   type="number"
                   step="0.01"
                   value={editQuantity}
                   onChange={(e) => setEditQuantity(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                  className="input min-h-[44px]"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label htmlFor="portfolio-mobile-edit-price" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Средняя цена покупки
                 </label>
                 <input
+                  id="portfolio-mobile-edit-price"
                   type="number"
                   step="0.01"
                   value={editAvgPrice}
                   onChange={(e) => setEditAvgPrice(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                  className="input min-h-[44px]"
                 />
               </div>
               <div className="flex justify-end space-x-3 pt-4">
@@ -1109,38 +1132,31 @@ const PortfolioPageMobile = () => {
                     setShowEditModal(false);
                     setEditingPosition(null);
                   }}
-                  className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg active:bg-gray-300 dark:active:bg-gray-600 min-h-[44px]"
+                  className="btn btn-secondary min-h-[44px]"
                 >
                   Отмена
                 </button>
                 <button
                   onClick={handleUpdatePosition}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg active:bg-primary-700 min-h-[44px]"
+                  className="btn btn-primary min-h-[44px]"
                 >
                   Сохранить
                 </button>
               </div>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Tinkoff Token Modal */}
       {showTokenModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
-          <div className="bg-white dark:bg-gray-800 w-full rounded-t-xl p-4 pb-safe-bottom">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Токен Тинькофф</h3>
-              <button
-                onClick={() => {
-                  setShowTokenModal(false);
-                  setTinkoffToken('');
-                }}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-500 dark:text-gray-400 active:bg-gray-100 dark:active:bg-gray-700 rounded-lg"
-              >
-                <BootstrapIcon name="x-lg" size={20} />
-              </button>
-            </div>
+        <Modal
+          isOpen
+          onClose={closeDialog}
+          title={showAddModal ? 'Создать портфель' : showAddPositionModal ? 'Добавить позицию' : showEditModal ? 'Редактировать позицию' : 'Токен Тинькофф'}
+          className="max-w-md"
+        >
+          <div className="space-y-5 pb-safe-bottom">
 
             {hasTinkoffToken ? (
               <div className="space-y-4">
@@ -1152,15 +1168,17 @@ const PortfolioPageMobile = () => {
                   Токен Тинькофф уже настроен. Вы можете обновить его или удалить.
                 </p>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label htmlFor="portfolio-mobile-replacement-token" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Новый токен (оставьте пустым, чтобы удалить текущий)
                   </label>
                   <input
-                    type="text"
+                    id="portfolio-mobile-replacement-token"
+                    type="password"
+                    autoComplete="off"
                     placeholder="t.xxxxxx"
                     value={tinkoffToken}
                     onChange={(e) => setTinkoffToken(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="input min-h-[44px]"
                   />
                 </div>
                 <div className="flex justify-end space-x-3">
@@ -1169,7 +1187,7 @@ const PortfolioPageMobile = () => {
                       setShowTokenModal(false);
                       setTinkoffToken('');
                     }}
-                    className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg active:bg-gray-300 dark:active:bg-gray-600 min-h-[44px]"
+                    className="btn btn-secondary min-h-[44px]"
                   >
                     Отмена
                   </button>
@@ -1199,15 +1217,17 @@ const PortfolioPageMobile = () => {
                   Токен можно получить в личном кабинете Тинькофф Инвестиций.
                 </p>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label htmlFor="portfolio-mobile-token" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Токен Тинькофф
                   </label>
                   <input
-                    type="text"
+                    id="portfolio-mobile-token"
+                    type="password"
+                    autoComplete="off"
                     placeholder="t.xxxxxx"
                     value={tinkoffToken}
                     onChange={(e) => setTinkoffToken(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="input min-h-[44px]"
                     autoFocus
                   />
                 </div>
@@ -1217,7 +1237,7 @@ const PortfolioPageMobile = () => {
                       setShowTokenModal(false);
                       setTinkoffToken('');
                     }}
-                    className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg active:bg-gray-300 dark:active:bg-gray-600 min-h-[44px]"
+                    className="btn btn-secondary min-h-[44px]"
                   >
                     Отмена
                   </button>
@@ -1232,7 +1252,7 @@ const PortfolioPageMobile = () => {
               </div>
             )}
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Confirm Delete Dialog */}

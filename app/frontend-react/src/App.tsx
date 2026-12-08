@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './contexts/AuthContext';
@@ -7,17 +8,17 @@ import { TourProvider } from './contexts/TourContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Layout } from './components/Layout';
 import { MobileLayout } from './components/MobileLayout';
-import LoginPage from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
-import PortfolioPage from './pages/PortfolioPage';
-import BudgetPage from './pages/BudgetPage';
-import ObligationsPage from './pages/ObligationsPage';
-import AdminPage from './pages/AdminPage';
-import MonthlyReportPage from './pages/MonthlyReportPage';
-import WhiteboardPage from './pages/WhiteboardPage';
-import PortfolioPageMobile from './pages/PortfolioPageMobile';
-import BudgetPageMobile from './pages/BudgetPageMobile';
-import ObligationsPageMobile from './pages/ObligationsPageMobile';
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const PortfolioPage = lazy(() => import('./pages/PortfolioPage'));
+const BudgetPage = lazy(() => import('./pages/BudgetPage'));
+const ObligationsPage = lazy(() => import('./pages/ObligationsPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const MonthlyReportPage = lazy(() => import('./pages/MonthlyReportPage'));
+const WhiteboardPage = lazy(() => import('./pages/WhiteboardPage'));
+const PortfolioPageMobile = lazy(() => import('./pages/PortfolioPageMobile'));
+const BudgetPageMobile = lazy(() => import('./pages/BudgetPageMobile'));
+const ObligationsPageMobile = lazy(() => import('./pages/ObligationsPageMobile'));
 
 function App() {
   return (
@@ -26,7 +27,11 @@ function App() {
         <PresenceProvider>
         <BrowserRouter>
           <TourProvider>
-            <Toaster position="top-right" />
+            <Toaster position="top-right" toastOptions={{
+              duration: 4000,
+              style: { background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '16px', boxShadow: 'var(--card-shadow)', fontSize: '13px', padding: '14px 18px' },
+            }} />
+            <Suspense fallback={<div role="status" aria-live="polite" className="min-h-[40vh] flex items-center justify-center gap-3 text-[var(--text-secondary)]"><span className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)]" aria-hidden="true" />Загружаем пространство…</div>}>
             <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route
@@ -106,8 +111,9 @@ function App() {
               <Route index element={<MonthlyReportPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-          </TourProvider>
+            </Routes>
+            </Suspense>
+            </TourProvider>
         </BrowserRouter>
         </PresenceProvider>
       </AuthProvider>

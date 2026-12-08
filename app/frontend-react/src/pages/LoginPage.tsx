@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { consumeReturnUrl } from '../lib/authReturn';
-import { Wallet, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Wallet, Eye, EyeOff, AlertCircle, Moon, Sun, ArrowRight } from '../components/LocalIcons';
+import { useTheme } from '../contexts/ThemeContext';
 import { useTour } from '../contexts/TourContext';
 import { triggerAuthTransition } from '../lib/authTransition';
 
@@ -32,6 +33,7 @@ const LoginPage = () => {
     tg_username: false,
     phone: false,
   });
+  const { theme, toggleTheme } = useTheme();
   const { login, register, isAuthenticated, isInitializing } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -198,42 +200,45 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <div className="flex justify-center">
-            <Wallet className="h-12 w-12 text-primary-600 dark:text-primary-400" />
-          </div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-gray-100">
-            {isLogin ? 'Вход в систему' : 'Регистрация'}
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
-            {isLogin ? (
-              <>
-                Нет аккаунта?{' '}
-                <button
-                  onClick={() => setIsLogin(false)}
-                  className="font-medium text-primary-600 dark:text-primary-400 hover:text-primary-500 dark:hover:text-primary-300"
-                >
-                  Зарегистрироваться
-                </button>
-              </>
-            ) : (
-              <>
-                Уже есть аккаунт?{' '}
-                <button
-                  onClick={() => setIsLogin(true)}
-                  className="font-medium text-primary-600 dark:text-primary-400 hover:text-primary-500 dark:hover:text-primary-300"
-                >
-                  Войти
-                </button>
-              </>
-            )}
-          </p>
+    <div className="min-h-screen bg-[#f5f5f7] dark:bg-[#101114] text-gray-900 dark:text-gray-100 font-sans">
+      <header className="flex items-center justify-between gap-4 px-6 py-5 sm:px-10">
+        <div className="flex items-center gap-2.5 font-semibold tracking-tight">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white"><Wallet className="h-5 w-5" /></span>
+          InvestingInfo
         </div>
+        <button type="button" onClick={toggleTheme} className="btn btn-secondary min-h-[44px] min-w-[44px] gap-2" aria-label={theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'}>
+          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          <span className="hidden sm:inline text-sm">{theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}</span>
+        </button>
+      </header>
+      <main className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-12 pt-6 sm:px-10 lg:min-h-[calc(100vh-100px)] lg:grid-cols-2 lg:gap-20 lg:py-12">
+        <section className="hidden lg:block" aria-labelledby="login-intro">
+          <p className="page-eyebrow">Личные финансы</p>
+          <h1 id="login-intro" className="mt-4 text-5xl font-semibold tracking-tight leading-[1.1]">Больше ясности.<br /><span className="text-blue-600 dark:text-blue-400">Меньше суеты.</span></h1>
+          <p className="mt-6 max-w-sm text-lg leading-relaxed text-gray-500 dark:text-gray-400">Бюджет, инвестиции и обязательства — в одном пространстве для ваших решений.</p>
+          <div aria-hidden="true" className="relative mt-12 h-64 max-w-md">
+            <div className="absolute inset-x-8 top-5 h-52 rotate-[-6deg] rounded-[20px] border border-blue-200/60 bg-blue-100/60 dark:border-blue-800/40 dark:bg-blue-950/40" />
+            <div className="absolute inset-x-3 top-0 rounded-[20px] border border-black/5 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#1c1d21]">
+              <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400"><span>Финансовый план</span><Wallet className="h-5 w-5 text-blue-500" /></div>
+              <div className="mt-6 flex h-24 items-end gap-3 border-b border-gray-100 pb-3 dark:border-gray-800">
+                {[38, 58, 45, 72, 64, 90, 78, 100].map((height, index) => <div key={index} className="flex-1 rounded-t-lg bg-blue-500/20 dark:bg-blue-400/20" style={{ height: `${height}%`, opacity: 0.45 + index * 0.07 }}><div className="h-1 w-full rounded-full bg-blue-500" /></div>)}
+              </div>
+              <div className="mt-4 flex gap-2 text-xs text-gray-500 dark:text-gray-400"><span className="rounded-full bg-gray-100 px-3 py-1.5 dark:bg-gray-800">Планируйте</span><span className="rounded-full bg-gray-100 px-3 py-1.5 dark:bg-gray-800">Наблюдайте</span><span className="rounded-full bg-gray-100 px-3 py-1.5 dark:bg-gray-800">Решайте</span></div>
+            </div>
+          </div>
+          <p className="text-xs text-gray-400">Иллюстрация планирования, не финансовые данные.</p>
+        </section>
+        <section className="mx-auto w-full max-w-md rounded-[20px] border border-black/5 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#1c1d21] sm:p-8" aria-labelledby="login-heading">
+          <p className="page-eyebrow">Добро пожаловать</p>
+          <h2 id="login-heading" className="mt-2 text-3xl font-semibold tracking-tight">{isLogin ? 'С возвращением.' : 'Начните с главного.'}</h2>
+          <p className="mt-3 text-sm leading-relaxed text-gray-500 dark:text-gray-400">{isLogin ? 'Войдите, чтобы продолжить работу с вашими финансами.' : 'Создайте аккаунт для управления личными финансами.'}</p>
+          <div className="segmented-control mt-6 w-full" role="group" aria-label="Вход или регистрация">
+            <button type="button" className="segmented-item flex-1" aria-pressed={isLogin} data-active={isLogin} onClick={() => setIsLogin(true)}>Вход</button>
+            <button type="button" className="segmented-item flex-1" aria-pressed={!isLogin} data-active={!isLogin} onClick={() => setIsLogin(false)}>Регистрация</button>
+          </div>
         <form className="mt-8 space-y-6" onSubmit={handleSubmit} data-tour="login-form" noValidate>
           {submitAttempted && visibleErrors.length > 0 && (
-            <div className="rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 px-3 py-2 text-sm text-red-700 dark:text-red-200">
+            <div role="alert" className="rounded-2xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm text-red-700 dark:text-red-200">
               <div className="flex items-center gap-2 font-medium mb-1">
                 <AlertCircle className="h-4 w-4" />
                 Проверьте заполнение формы
@@ -245,7 +250,7 @@ const LoginPage = () => {
               </ul>
             </div>
           )}
-          <div className="rounded-md shadow-sm space-y-4" data-tour="login-register-fields">
+          <div className="space-y-4" data-tour="login-register-fields">
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Email
@@ -255,6 +260,7 @@ const LoginPage = () => {
                 name="email"
                 type="email"
                 autoComplete="email"
+                aria-invalid={Boolean(fieldError.email || apiFieldErrors.email)}
                 className={`input ${fieldError.email || apiFieldErrors.email ? 'border-red-500 focus:border-red-500' : fieldValid.email ? 'border-green-500 focus:border-green-500' : ''}`}
                 placeholder="you@example.com"
                 value={email}
@@ -277,6 +283,7 @@ const LoginPage = () => {
                   name="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete={isLogin ? 'current-password' : 'new-password'}
+                  aria-invalid={Boolean(fieldError.password || apiFieldErrors.password)}
                   className={`input pr-10 ${fieldError.password || apiFieldErrors.password ? 'border-red-500 focus:border-red-500' : fieldValid.password ? 'border-green-500 focus:border-green-500' : ''}`}
                   placeholder={isLogin ? 'Пароль' : 'мин. 8 символов, Aa и спецсимволы'}
                   value={password}
@@ -290,7 +297,7 @@ const LoginPage = () => {
                   type="button"
                   className="absolute inset-y-0 right-2 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                   onClick={() => setShowPassword((v) => !v)}
-                  tabIndex={-1}
+                  aria-pressed={showPassword}
                   aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -324,6 +331,8 @@ const LoginPage = () => {
                   <input
                     id="full_name"
                     name="full_name"
+                    autoComplete="name"
+                    aria-invalid={Boolean(fieldError.fullName || apiFieldErrors.full_name)}
                     type="text"
                     className={`input ${fieldError.fullName || apiFieldErrors.full_name ? 'border-red-500 focus:border-red-500' : fieldValid.fullName ? 'border-green-500 focus:border-green-500' : ''}`}
                     placeholder="Александр"
@@ -344,6 +353,8 @@ const LoginPage = () => {
                   <input
                     id="tg_username"
                     name="tg_username"
+                    autoComplete="username"
+                    aria-invalid={Boolean(fieldError.tgUsername || apiFieldErrors.tg_username)}
                     type="text"
                     className={`input ${fieldError.tgUsername || apiFieldErrors.tg_username ? 'border-red-500 focus:border-red-500' : fieldValid.tgUsername ? 'border-green-500 focus:border-green-500' : ''}`}
                     placeholder="ivan_01"
@@ -399,7 +410,7 @@ const LoginPage = () => {
           </div>
 
           {formError && (
-            <div className="rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 px-3 py-2 text-sm text-red-700 dark:text-red-200">
+            <div role="alert" className="rounded-2xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm text-red-700 dark:text-red-200">
               {formError}
             </div>
           )}
@@ -408,13 +419,16 @@ const LoginPage = () => {
             <button
               type="submit"
               disabled={loading}
-              className="btn btn-primary w-full"
+              className="btn btn-primary w-full min-h-[48px] gap-2"
+              aria-busy={loading}
             >
               {loading ? 'Загрузка...' : isLogin ? 'Войти' : 'Зарегистрироваться'}
+              {!loading && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
             </button>
           </div>
         </form>
-      </div>
+        </section>
+      </main>
     </div>
   );
 };

@@ -12,6 +12,11 @@ RUN npm ci
 # Copy source code
 COPY app/frontend-react/ ./
 
+# Keep standalone dev images self-contained without copying the full collection.
+# Compose mounts the original icons read-only at the same /icons path for HMR.
+RUN --mount=type=bind,source=icons,target=/supplied-icons \
+    node --input-type=module -e "import fs from 'node:fs'; fs.mkdirSync('/icons', { recursive: true }); for (const [, name] of fs.readFileSync('src/components/BootstrapIcon.tsx', 'utf8').matchAll(/icons[/]([a-z0-9-]+[.]svg)/g)) fs.copyFileSync('/supplied-icons/' + name, '/icons/' + name);"
+
 # Expose Vite dev server port
 EXPOSE 5173
 

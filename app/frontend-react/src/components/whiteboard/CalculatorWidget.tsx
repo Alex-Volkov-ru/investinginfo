@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calculator, ChevronDown, ChevronUp, Send } from 'lucide-react';
+import { Calculator, ChevronDown, ChevronUp, Send } from '../LocalIcons';
 
 interface CalculatorWidgetProps {
   onSendToBoard: (amount: number) => void;

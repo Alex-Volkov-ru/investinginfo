@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
-import { Check, CalendarPlus, Pencil, List, CalendarDays } from 'lucide-react';
+import { Check, CalendarPlus, Pencil, List, CalendarDays } from '../LocalIcons';
 import toast from 'react-hot-toast';
 import { ObligationBlock, ObligationPayment } from '../../types';
 import { budgetService } from '../../services/budgetService';

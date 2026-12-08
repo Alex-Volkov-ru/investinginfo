@@ -3,6 +3,7 @@ import { BudgetAccount } from '../../types';
 import { ExportPreview, formatMoney } from '../../lib/whiteboardUtils';
 import { format } from 'date-fns';
 import { DatePicker } from '../DatePicker';
+import { Modal } from '../ui/Modal';
 
 interface ExportToBudgetModalProps {
   isOpen: boolean;
@@ -29,17 +30,10 @@ export function ExportToBudgetModal({
   const nothingToExport = preview !== null && preview.readyCount === 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
-          Экспорт в бюджет
-        </h3>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-          Карточки доходов и расходов с категорией станут транзакциями в модуле «Бюджет».
-        </p>
+    <Modal isOpen={isOpen} onClose={onClose} busy={loading} title="Экспорт в бюджет" description="Карточки доходов и расходов с категорией станут транзакциями в модуле «Бюджет»." className="max-w-md !rounded-[20px]">
 
         {preview && (
-          <div className="mb-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-3 text-sm space-y-1">
+          <div className="surface-inset mb-5 rounded-2xl p-4 text-sm space-y-2">
             <div className="font-medium text-gray-900 dark:text-gray-100">Предпросмотр</div>
             <div className="text-gray-600 dark:text-gray-400">
               Готово к экспорту: <strong className="text-gray-900 dark:text-gray-100">{preview.readyCount}</strong>
@@ -85,6 +79,7 @@ export function ExportToBudgetModal({
             </label>
             <select
               name="account_id"
+              aria-label="Счёт для операций"
               required
               className="input"
               defaultValue={accounts[0]?.id}
@@ -102,6 +97,7 @@ export function ExportToBudgetModal({
               Дата операций
             </label>
             <DatePicker
+              label="Дата операций"
               value={occurredAt}
               onChange={(value) => setOccurredAt(value || today)}
               className="w-full"
@@ -121,7 +117,6 @@ export function ExportToBudgetModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

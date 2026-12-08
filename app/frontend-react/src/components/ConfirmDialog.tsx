@@ -1,4 +1,5 @@
-import { X } from 'lucide-react';
+import { useRef } from 'react';
+import { Modal } from './ui/Modal';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -12,40 +13,32 @@ interface ConfirmDialogProps {
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
-  isOpen,
-  title,
-  message,
-  onConfirm,
-  onCancel,
-  confirmText = 'Удалить',
-  cancelText = 'Отмена',
-  confirmButtonClass = 'btn-danger',
+  isOpen, title, message, onConfirm, onCancel,
+  confirmText = 'Удалить', cancelText = 'Отмена', confirmButtonClass = 'btn-danger',
 }) => {
-  if (!isOpen) return null;
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{title}</h3>
-          <button
-            onClick={onCancel}
-            className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <p className="text-gray-700 dark:text-gray-300 mb-6">{message}</p>
-        <div className="flex justify-end space-x-3">
-          <button onClick={onCancel} className="btn btn-secondary">
+    <Modal
+      isOpen={isOpen}
+      title={title}
+      description={message}
+      onClose={onCancel}
+      initialFocusRef={cancelRef}
+      className="max-w-md"
+      contentClassName="hidden"
+      footer={
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button ref={cancelRef} type="button" onClick={onCancel} className="btn btn-secondary min-h-[44px]">
             {cancelText}
           </button>
-          <button onClick={onConfirm} className={`btn ${confirmButtonClass}`}>
+          <button type="button" onClick={onConfirm} className={`btn min-h-[44px] ${confirmButtonClass}`}>
             {confirmText}
           </button>
         </div>
-      </div>
-    </div>
+      }
+    >
+      {null}
+    </Modal>
   );
 };
-

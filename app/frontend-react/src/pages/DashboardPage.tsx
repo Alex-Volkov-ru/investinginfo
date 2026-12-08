@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TrendingUp, Wallet, FileText, Landmark, ChevronRight, BarChart3 } from 'lucide-react';
+import { TrendingUp, Wallet, FileText, Landmark, ChevronRight, BarChart3 } from '../components/LocalIcons';
 import { Line, Doughnut } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -77,17 +77,18 @@ const DashboardPage = () => {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 animate-pulse h-40" />
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 animate-pulse h-40" />
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 animate-pulse h-40" />
+        <div className="card animate-pulse h-40" />
+        <div className="card animate-pulse h-40" />
+        <div className="card animate-pulse h-40" />
       </div>
     );
   }
 
   if (!summary) {
     return (
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6 text-center text-gray-600 dark:text-gray-400">
-        Не удалось загрузить дашборд
+      <div className="card empty-state py-12 text-center" role="status">
+        <h1 className="text-xl font-semibold text-gray-900 dark:text-white">Обзор пока недоступен</h1>
+        <p className="page-description mt-2">Не удалось загрузить данные. Попробуйте обновить страницу.</p>
       </div>
     );
   }
@@ -191,7 +192,7 @@ const DashboardPage = () => {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: { position: 'right' as const, labels: { color: getLabelColor() } },
+      legend: { position: 'bottom' as const, labels: { color: getLabelColor(), usePointStyle: true, padding: 16 } },
       tooltip: {
         callbacks: {
           label: (context: any) =>
@@ -207,21 +208,25 @@ const DashboardPage = () => {
   const hasLoans = loans.active_count > 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Главная</h1>
-        <MonthYearPicker
-          value={month ?? ''}
-          onChange={(value) => setMonth(value || null)}
-        />
-      </div>
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 sm:gap-6">
+      <header className="page-header xl:col-span-2 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="page-eyebrow">Личные финансы</p>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-gray-900 dark:text-white">Главная</h1>
+          <p className="page-description mt-2">Вся финансовая картина. Один спокойный взгляд.</p>
+        </div>
+        <div className="text-sm text-gray-500 dark:text-gray-400">
+          <label htmlFor="dashboard-month" className="block mb-2">Обзор за месяц</label>
+          <MonthYearPicker id="dashboard-month" label="Обзор за месяц" value={month ?? ''} onChange={(value) => setMonth(value || null)} />
+        </div>
+      </header>
 
       {/* Блок: Инвестиции */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+      <div className="card p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-primary-600 dark:text-primary-400" />
-            <h2 className="text-lg font-medium text-gray-900 dark:text-white">Инвестиции</h2>
+            <h2 className="section-heading text-lg font-semibold text-gray-900 dark:text-white">Инвестиции</h2>
           </div>
           <Link
             to="/investments"
@@ -231,12 +236,12 @@ const DashboardPage = () => {
           </Link>
         </div>
         {investments.portfolio_count === 0 ? (
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="empty-state rounded-2xl bg-gray-50 dark:bg-white/5 p-5 text-sm text-gray-500 dark:text-gray-400">
             Портфелей пока нет. Создайте портфель на странице инвестиций.
           </p>
         ) : (
           <div>
-            <p className="text-3xl font-semibold text-gray-900 dark:text-white mb-1">
+            <p className="stat-value mt-2 text-3xl font-semibold tracking-tight tabular-nums text-gray-900 dark:text-white mb-1">
               {money(investments.total_value)} ₽
             </p>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
@@ -264,11 +269,11 @@ const DashboardPage = () => {
       </div>
 
       {/* Блок: Бюджет */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+      <div className="card p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Wallet className="w-5 h-5 text-primary-600 dark:text-primary-400" />
-            <h2 className="text-lg font-medium text-gray-900 dark:text-white">
+            <h2 className="section-heading text-lg font-semibold text-gray-900 dark:text-white">
               Бюджет · {monthTitle(budget.month)}
             </h2>
           </div>
@@ -279,21 +284,21 @@ const DashboardPage = () => {
             Перейти <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
-        <div className="grid grid-cols-3 gap-4">
-          <div>
-            <p className="text-sm text-gray-500 dark:text-gray-400">Доходы</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="stat-card min-w-0 rounded-2xl bg-gray-50 dark:bg-white/5 p-4">
+            <p className="stat-label text-sm text-gray-500 dark:text-gray-400">Доходы</p>
             <p className="text-xl font-semibold text-green-600 dark:text-green-400">
               +{money(budget.income_total)} ₽
             </p>
           </div>
-          <div>
-            <p className="text-sm text-gray-500 dark:text-gray-400">Расходы</p>
+          <div className="stat-card min-w-0 rounded-2xl bg-gray-50 dark:bg-white/5 p-4">
+            <p className="stat-label text-sm text-gray-500 dark:text-gray-400">Расходы</p>
             <p className="text-xl font-semibold text-red-600 dark:text-red-400">
               −{money(budget.expense_total)} ₽
             </p>
           </div>
-          <div>
-            <p className="text-sm text-gray-500 dark:text-gray-400">Сальдо</p>
+          <div className="stat-card min-w-0 rounded-2xl bg-gray-50 dark:bg-white/5 p-4">
+            <p className="stat-label text-sm text-gray-500 dark:text-gray-400">Сальдо</p>
             <p
               className={`text-xl font-semibold ${
                 budget.net_total >= 0
@@ -308,53 +313,53 @@ const DashboardPage = () => {
       </div>
 
       {/* Блок: Графики */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+      <div className="card p-5 sm:p-6 xl:col-span-2">
         <div className="flex items-center gap-2 mb-4">
           <BarChart3 className="w-5 h-5 text-primary-600 dark:text-primary-400" />
-          <h2 className="text-lg font-medium text-gray-900 dark:text-white">
+          <h2 className="section-heading text-lg font-semibold text-gray-900 dark:text-white">
             Графики · {year.year} год
           </h2>
         </div>
 
         {/* Динамика доходов, расходов и сальдо по месяцам */}
         <div className="mb-8">
-          <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <h3 className="section-heading text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
             Доходы, расходы и сальдо по месяцам
-          </p>
+          </h3>
           <div className="h-64">
-            <Line data={yearTrendData} options={lineOptions(true)} />
+            <Line role="img" aria-label="Доходы, расходы и сальдо по месяцам года" data={yearTrendData} options={lineOptions(true)} />
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Структура расходов выбранного месяца */}
           <div>
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <h3 className="section-heading text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
               Структура расходов · {monthTitle(budget.month)}
-            </p>
+            </h3>
             {expense_structure.length === 0 ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="stat-label text-sm text-gray-500 dark:text-gray-400">
                 Расходов за этот месяц нет.
               </p>
             ) : (
               <div className="h-64">
-                <Doughnut data={expenseStructureData} options={doughnutOptions} />
+                <Doughnut role="img" aria-label="Структура расходов выбранного месяца" data={expenseStructureData} options={doughnutOptions} />
               </div>
             )}
           </div>
 
           {/* Динамика остатка долга */}
           <div>
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <h3 className="section-heading text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
               Остаток долга по кредитам · {year.year}
-            </p>
+            </h3>
             {!hasLoans ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="stat-label text-sm text-gray-500 dark:text-gray-400">
                 Активных кредитов и ипотеки нет.
               </p>
             ) : (
               <div className="h-64">
-                <Line data={debtTrendData} options={lineOptions(false)} />
+                <Line role="img" aria-label="Остаток долга по месяцам года" data={debtTrendData} options={lineOptions(false)} />
               </div>
             )}
           </div>
@@ -368,11 +373,11 @@ const DashboardPage = () => {
       </div>
 
       {/* Блок: Кредиты и ипотека */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+      <div className="card p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Landmark className="w-5 h-5 text-primary-600 dark:text-primary-400" />
-            <h2 className="text-lg font-medium text-gray-900 dark:text-white">
+            <h2 className="section-heading text-lg font-semibold text-gray-900 dark:text-white">
               Кредиты и ипотека
             </h2>
           </div>
@@ -384,27 +389,27 @@ const DashboardPage = () => {
           </Link>
         </div>
         {loans.active_count === 0 ? (
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="empty-state rounded-2xl bg-gray-50 dark:bg-white/5 p-5 text-sm text-gray-500 dark:text-gray-400">
             Активных кредитов и ипотеки нет.
           </p>
         ) : (
           <div>
             <div className="flex flex-wrap gap-6 mb-4">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Остаток долга</p>
-                <p className="text-3xl font-semibold text-gray-900 dark:text-white">
+                <p className="stat-label text-sm text-gray-500 dark:text-gray-400">Остаток долга</p>
+                <p className="stat-value mt-2 text-3xl font-semibold tracking-tight tabular-nums text-gray-900 dark:text-white">
                   {money(loans.remaining_total)} ₽
                 </p>
               </div>
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Уже выплачено</p>
+                <p className="stat-label text-sm text-gray-500 dark:text-gray-400">Уже выплачено</p>
                 <p className="text-xl font-semibold text-green-600 dark:text-green-400">
                   {money(loans.paid_total)} ₽
                 </p>
               </div>
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Активных кредитов</p>
-                <p className="text-xl font-semibold text-gray-900 dark:text-white">
+                <p className="stat-label text-sm text-gray-500 dark:text-gray-400">Активных кредитов</p>
+                <p className="stat-value text-2xl font-semibold tracking-tight tabular-nums text-gray-900 dark:text-white">
                   {loans.active_count}
                 </p>
               </div>
@@ -422,11 +427,11 @@ const DashboardPage = () => {
       </div>
 
       {/* Блок: Обязательные платежи (бюджет) */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+      <div className="card p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-primary-600 dark:text-primary-400" />
-            <h2 className="text-lg font-medium text-gray-900 dark:text-white">
+            <h2 className="section-heading text-lg font-semibold text-gray-900 dark:text-white">
               Обязательные платежи
             </h2>
           </div>
@@ -438,24 +443,24 @@ const DashboardPage = () => {
           </Link>
         </div>
         {obligations.open_count === 0 ? (
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="empty-state rounded-2xl bg-gray-50 dark:bg-white/5 p-5 text-sm text-gray-500 dark:text-gray-400">
             Открытых обязательных платежей нет.
           </p>
         ) : (
           <div>
             <div className="flex flex-wrap gap-6 mb-4">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Открытых платежей</p>
-                <p className="text-xl font-semibold text-gray-900 dark:text-white">
+                <p className="stat-label text-sm text-gray-500 dark:text-gray-400">Открытых платежей</p>
+                <p className="stat-value text-2xl font-semibold tracking-tight tabular-nums text-gray-900 dark:text-white">
                   {obligations.open_count}
                 </p>
               </div>
               {Object.entries(obligations.open_balances).map(([currency, amount]) => (
                 <div key={currency}>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                  <p className="stat-label text-sm text-gray-500 dark:text-gray-400">
                     Не оплачено, {currency}
                   </p>
-                  <p className="text-xl font-semibold text-gray-900 dark:text-white">
+                  <p className="stat-value text-2xl font-semibold tracking-tight tabular-nums text-gray-900 dark:text-white">
                     {money(amount)} ₽
                   </p>
                 </div>

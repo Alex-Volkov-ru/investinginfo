@@ -132,6 +132,7 @@ services:
     volumes:
       - ./app/frontend-react:/app
       - /app/node_modules
+      - ./icons:/icons:ro
     ports:
       - "127.0.0.1:${FRONTEND_DEV_PORT:-5173}:5173"
     depends_on:

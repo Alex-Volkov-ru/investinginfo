@@ -64,7 +64,11 @@ export const AdminInvestmentsTab = () => {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <div>
+        <h2 className="section-heading">Инвестиции пользователей</h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400">Состав портфелей, подключения и качество данных.</p>
+      </div>
       <div className="admin-mobile-stack">
         <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
           Позиций: <strong>{totals.total_positions}</strong>

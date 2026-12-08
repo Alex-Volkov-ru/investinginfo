@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pencil, TrendingDown, TrendingUp, Wallet, X } from 'lucide-react';
+import { Pencil, TrendingDown, TrendingUp, Wallet, X } from '../LocalIcons';
 import {
   CARD_COLOR_PRESETS,
   cardAmountFontSize,
@@ -113,16 +113,16 @@ export function BoardCard({
       : 'text-gray-900 dark:text-white';
 
   const cardBg = isBudget
-    ? 'bg-gradient-to-br from-emerald-100 to-teal-50 dark:from-emerald-900/90 dark:to-teal-950'
+      ? 'bg-emerald-50 dark:bg-emerald-950/60'
     : isIncome
-      ? 'bg-gradient-to-br from-sky-50 to-blue-50 dark:from-sky-950/90 dark:to-blue-950'
+      ? 'bg-blue-50/70 dark:bg-blue-950/50'
       : 'bg-white dark:bg-gray-800';
 
   return (
     <div
       data-board-card
       className={`
-        group select-none
+        group select-none rounded-[20px]
         ${gridMode ? `relative w-full ${gridSpan}` : 'absolute'}
         ${isDragging || isResizing ? 'z-30 scale-[1.01] shadow-xl' : 'z-10 shadow-md hover:shadow-lg'}
         transition-shadow duration-150
@@ -132,10 +132,9 @@ export function BoardCard({
     >
       <div
         className={`
-          relative w-full h-full rounded-xl
+          relative w-full h-full rounded-[20px]
           flex flex-col overflow-hidden
-          ring-1 ring-gray-300/90 dark:ring-gray-500/90
-          border border-gray-300/80 dark:border-gray-600/80
+          border border-gray-200/70 dark:border-white/10
           ${cardBg}
           ${padding} cursor-grab active:cursor-grabbing
         `}
@@ -166,7 +165,8 @@ export function BoardCard({
           )}
           {editing && isCardItem(item) ? (
             <input
-              ref={titleRef}
+                aria-label="Название карточки"
+                ref={titleRef}
               className="input text-sm py-1 px-2 w-full text-center"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -188,7 +188,7 @@ export function BoardCard({
           {isBudget && (
             <label
               data-color-handle
-              className="absolute top-0 right-0 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+              className="absolute top-0 right-0 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
               title="Цвет маркера"
               onPointerDown={(e) => e.stopPropagation()}
             >
@@ -206,7 +206,7 @@ export function BoardCard({
           )}
 
           {!isBudget && (
-            <div className="absolute top-0 right-0 flex shrink-0 gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+            <div className="absolute top-0 right-0 flex shrink-0 gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
               <label
                 data-color-handle
                 className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
@@ -228,7 +228,7 @@ export function BoardCard({
                 type="button"
                 onClick={() => setEditing((v) => !v)}
                 className={`rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 ${isMobile ? 'p-2 min-w-[36px] min-h-[36px]' : 'p-1'}`}
-                aria-label="Редактировать"
+                aria-label={`Редактировать карточку «${item.title}»`}
               >
                 <Pencil className={isMobile ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
               </button>
@@ -236,7 +236,7 @@ export function BoardCard({
                 type="button"
                 onClick={() => onDelete(item.id)}
                 className={`rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 ${isMobile ? 'p-2 min-w-[36px] min-h-[36px]' : 'p-1'}`}
-                aria-label="Удалить"
+                aria-label={`Удалить карточку «${item.title}»`}
               >
                 <X className={isMobile ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
               </button>
@@ -251,6 +251,8 @@ export function BoardCard({
                 key={c}
                 type="button"
                 className={`w-5 h-5 rounded-full ring-2 ${markerColor === c ? 'ring-primary-500' : 'ring-transparent'}`}
+                aria-label={`Цвет маркера ${c}`}
+                aria-pressed={markerColor === c}
                 style={{ backgroundColor: c }}
                 onClick={() => onUpdate(item.id, { color: c })}
               />
@@ -265,6 +267,7 @@ export function BoardCard({
                 type="number"
                 min={0}
                 className="input text-sm py-1 px-2 flex-1 min-w-0 tabular-nums text-center"
+                aria-label="Сумма карточки в рублях"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 onKeyDown={(e) => {
@@ -291,6 +294,7 @@ export function BoardCard({
           <div className="shrink-0 pt-1">
             <select
               className="text-xs w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-1.5 py-1 text-gray-800 dark:text-gray-200"
+              aria-label={`Категория карточки «${item.title}»`}
               value={item.category_id ?? ''}
               onChange={(e) =>
                 onUpdate(item.id, {
@@ -313,6 +317,7 @@ export function BoardCard({
           <div className="shrink-0 pt-1">
             <select
               className="text-xs w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-1.5 py-1 text-gray-800 dark:text-gray-200 text-center"
+              aria-label={`Категория карточки «${item.title}»`}
               value={item.category_id ?? ''}
               onChange={(e) =>
                 onUpdate(item.id, {

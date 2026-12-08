@@ -12,8 +12,9 @@ RUN npm ci
 # Copy source code
 COPY app/frontend-react/ ./
 
-# Build the app
-RUN npm run build
+# Raw SVG imports resolve to /icons from /app/src/components. Mount the
+# supplied collection only during compilation; Vite bundles the allowlisted SVGs.
+RUN --mount=type=bind,source=icons,target=/icons npm run build
 
 # Production stage
 FROM nginx:alpine

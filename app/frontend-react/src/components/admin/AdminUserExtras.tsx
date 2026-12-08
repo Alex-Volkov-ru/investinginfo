@@ -13,6 +13,7 @@ import {
   AdminTableWrap,
 } from './AdminUi';
 import { BudgetExportModal } from '../budget/BudgetExportModal';
+import { Modal } from '../ui/Modal';
 
 interface Props {
   user: UserListItem;
@@ -59,26 +60,13 @@ export const AdminUserDrawer = ({ user, currentUserId, isOnline, onClose, onImpe
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col sm:flex-row sm:justify-end bg-black/40" onClick={onClose}>
-      <div
-        className="mt-auto sm:mt-0 w-full sm:max-w-md h-[min(92vh,100%)] sm:h-full bg-white dark:bg-gray-800 shadow-xl overflow-y-auto custom-scrollbar rounded-t-2xl sm:rounded-none pb-safe-bottom"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mobile-sheet-header">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Карточка пользователя</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
-          >
-            <BootstrapIcon name="x-lg" size={18} />
-          </button>
-        </div>
+    <>
+      <Modal isOpen onClose={onClose} title="Карточка пользователя" description={user.email} className="max-w-lg !rounded-[20px]">
 
         {loading || !detail ? (
           <div className="p-5 text-sm text-gray-500">Загрузка...</div>
         ) : (
-          <div className="mobile-sheet-body">
+          <div className="space-y-5">
             <AdminTableWrap>
               <AdminTableBody>
                 {[
@@ -113,7 +101,7 @@ export const AdminUserDrawer = ({ user, currentUserId, isOnline, onClose, onImpe
                 <AdminTableWrap>
                   <AdminTableBody>
                     {[
-                      ['Статус', isOnline ? '🟢 Онлайн' : '⚪ Офлайн'],
+                      ['Статус', isOnline ? 'Онлайн' : 'Офлайн'],
                       ['Регистрация', format(new Date(activity.registered_at), 'dd.MM.yyyy HH:mm')],
                       ['Последний вход', activity.last_login_at ? format(new Date(activity.last_login_at), 'dd.MM.yyyy HH:mm') : 'никогда'],
                       ['Последняя транзакция', activity.last_transaction_at ? format(new Date(activity.last_transaction_at), 'dd.MM.yyyy HH:mm') : '—'],
@@ -148,14 +136,14 @@ export const AdminUserDrawer = ({ user, currentUserId, isOnline, onClose, onImpe
             )}
           </div>
         )}
-      </div>
+      </Modal>
       <BudgetExportModal
         isOpen={showExportModal}
         defaultMonth={format(new Date(), 'yyyy-MM')}
         onClose={() => setShowExportModal(false)}
         onExport={onExportBudget}
       />
-    </div>
+    </>
   );
 };
 

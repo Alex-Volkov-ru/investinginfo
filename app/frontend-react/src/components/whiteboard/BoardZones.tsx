@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Lock, Unlock } from 'lucide-react';
+import { Lock, Unlock } from '../LocalIcons';
 import { clampZoneSize, MIN_ZONE_HEIGHT, MIN_ZONE_WIDTH } from '../../lib/whiteboardUtils';
 import { WhiteboardZone } from '../../types';
 

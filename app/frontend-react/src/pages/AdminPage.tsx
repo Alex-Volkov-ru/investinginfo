@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { Check } from 'lucide-react';
+import { Check } from '../components/LocalIcons';
 import { backupService, BackupInfo } from '../services/backupService';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Modal } from '../components/ui/Modal';
 import { useAuth } from '../contexts/AuthContext';
 import { userService, UserListItem } from '../services/userService';
 import { AdminInvestmentsTab } from '../components/admin/AdminInvestmentsTab';
@@ -208,7 +209,7 @@ const AdminPage = () => {
     setConfirm({
       isOpen: true,
       title: 'Удаление бэкапа',
-      message: `Удалить ${filename}?`,
+      message: `Удалить резервную копию «${filename}»? Файл будет удалён безвозвратно. Текущие данные базы не изменятся.`,
       confirmText: 'Удалить',
       confirmButtonClass: 'btn-danger',
       onConfirm: async () => {
@@ -334,23 +335,27 @@ const AdminPage = () => {
 
   if (!canShow) {
     return (
-      <div className="card">
-        <div className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Админ-панель</div>
-        <div className="text-gray-700 dark:text-gray-300">Нет доступа (требуется роль администратора).</div>
+      <div className="card empty-state">
+        <div className="section-heading">Доступ ограничен</div>
+        <div className="page-description">Этот раздел доступен только администраторам системы.</div>
       </div>
     );
   }
 
   return (
     <div className="admin-page px-3 py-3 md:px-0 md:py-0 space-y-3 md:space-y-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl md:text-3xl font-bold text-gray-900 dark:text-gray-100 shrink-0">Админ</h1>
-        <div className="text-[11px] md:text-sm text-gray-600 dark:text-gray-400 truncate max-w-[55%] text-right">
+      <div className="page-header flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="page-eyebrow">Управление системой</p>
+          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Администрирование</h1>
+          <p className="page-description">Пользователи, данные и состояние финансовых модулей.</p>
+        </div>
+        <div className="surface-inset rounded-full px-3 py-2 text-xs text-gray-600 dark:text-gray-400 max-w-full truncate">
           {user?.email}
         </div>
       </div>
 
-      <div className="admin-tabs-bar" data-tour="admin-tabs">
+      <div className="segmented-control flex max-w-full overflow-x-auto" role="group" aria-label="Раздел администрирования" data-tour="admin-tabs">
         {(
           [
             ['backups', 'Бэкапы'],
@@ -363,7 +368,9 @@ const AdminPage = () => {
           <button
             key={tab}
             type="button"
-            className={`admin-tab-btn btn text-xs md:text-sm ${activeTab === tab ? 'btn-primary' : 'btn-secondary'}`}
+            className="segmented-item whitespace-nowrap shrink-0"
+            aria-pressed={activeTab === tab}
+            data-active={activeTab === tab}
             onClick={() => setActiveTab(tab)}
           >
             {label}
@@ -411,7 +418,7 @@ const AdminPage = () => {
             </div>
           </div>
 
-          <div className="mb-4 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-3 md:p-4">
+          <div className="surface-inset mb-5 rounded-[20px] border border-dashed border-gray-200 dark:border-gray-700 p-4 md:p-5">
             <div className="text-sm font-medium text-gray-900 dark:text-gray-100">Загрузить бэкап</div>
             <p className="mt-1 text-xs md:text-sm text-gray-600 dark:text-gray-400">
               Файл .sql или .sql.gz. Применение заменит текущие данные базы содержимым этого дампа.
@@ -438,19 +445,19 @@ const AdminPage = () => {
 
           {diskUsage && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4 mb-4">
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
+              <div className="surface-inset rounded-[20px] p-4">
                 <div className="text-[11px] md:text-xs text-gray-600 dark:text-gray-400">Бэкапов</div>
                 <div className="text-base md:text-lg font-semibold text-gray-900 dark:text-gray-100">
                   {diskUsage.backup_count}
                 </div>
               </div>
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
+              <div className="surface-inset rounded-[20px] p-4">
                 <div className="text-[11px] md:text-xs text-gray-600 dark:text-gray-400">Размер бэкапов</div>
                 <div className="text-base md:text-lg font-semibold text-gray-900 dark:text-gray-100">
                   {diskUsage.backup_total_size_mb} MB
                 </div>
               </div>
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
+              <div className="surface-inset rounded-[20px] p-4">
                 <div className="text-[11px] md:text-xs text-gray-600 dark:text-gray-400">Диск (used)</div>
                 <div className="text-base md:text-lg font-semibold text-gray-900 dark:text-gray-100">
                   {diskUsage.disk_usage_percent}%
@@ -473,7 +480,7 @@ const AdminPage = () => {
                 {backups.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="admin-table-empty">
-                      {loading ? 'Загрузка...' : 'Бэкапов нет'}
+                      {loading ? 'Загрузка резервных копий…' : <div className="empty-state !py-6"><p className="font-medium text-gray-900 dark:text-gray-100">Резервных копий пока нет</p><p className="mt-2 text-sm">Нажмите «Создать бэкап», чтобы сохранить текущую базу данных.</p></div>}
                     </td>
                   </tr>
                 ) : (
@@ -586,14 +593,16 @@ const AdminPage = () => {
           <div className="mb-4 space-y-3">
             <div className="flex flex-col sm:flex-row gap-2">
               <input
-                type="text"
+                type="search"
+                aria-label="Поиск пользователей по email или имени"
                 placeholder="Поиск по email или имени..."
-                className="flex-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="input flex-1 sm:!w-auto"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               <select
-                className="rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="input sm:!w-auto"
+                aria-label="Фильтр пользователей по роли"
                 value={filterStaff}
                 onChange={(e) => setFilterStaff(e.target.value as 'all' | 'staff' | 'regular')}
               >
@@ -602,7 +611,8 @@ const AdminPage = () => {
                 <option value="regular">Обычные</option>
               </select>
               <select
-                className="rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="input sm:!w-auto"
+                aria-label="Фильтр пользователей по активности"
                 value={presenceFilter}
                 onChange={(e) => setPresenceFilter(e.target.value as 'all' | 'online' | 'offline' | 'inactive')}
               >
@@ -708,7 +718,7 @@ const AdminPage = () => {
                   </tr>
                 ) : filteredAndSortedUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="admin-table-empty">Пользователи не найдены</td>
+                    <td colSpan={9} className="admin-table-empty"><div className="empty-state !py-6"><p className="font-medium text-gray-900 dark:text-gray-100">Пользователи не найдены</p><p className="mt-2 text-sm">Попробуйте другой запрос или измените фильтры роли и активности.</p></div></td>
                   </tr>
                 ) : (
                   filteredAndSortedUsers.map((u) => (
@@ -916,17 +926,14 @@ const AdminPage = () => {
       )}
 
       {editingUser && editField && (
-        <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-t-2xl sm:rounded-lg shadow-lg w-full sm:max-w-sm p-5 pb-safe-bottom">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-              {editField === 'name' ? 'Изменить имя' : 'Изменить почту'}
-            </h2>
+        <Modal isOpen onClose={closeEditUser} busy={savingEdit} title={editField === 'name' ? 'Изменить имя' : 'Изменить почту'} description={editingUser.email} className="max-w-sm !rounded-[20px]">
             <div className="space-y-3">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   {editField === 'name' ? 'Имя' : 'Почта'}
                 </label>
                 <input
+                  aria-label={editField === 'name' ? 'Имя пользователя' : 'Email пользователя'}
                   type={editField === 'email' ? 'email' : 'text'}
                   className="input min-h-[44px]"
                   value={editValue}
@@ -953,8 +960,7 @@ const AdminPage = () => {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

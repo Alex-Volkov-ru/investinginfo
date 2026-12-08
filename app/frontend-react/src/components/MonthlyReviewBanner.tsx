@@ -165,7 +165,7 @@ export const MonthlyReviewBanner: React.FC<MonthlyReviewBannerProps> = ({ standa
   const isCurrentMonth = review.year === today.getFullYear() && review.month === today.getMonth() + 1;
 
   const budgetHref = compact ? '/budget_mobile' : '/budget';
-  const portfolioHref = compact ? '/mobile' : '/portfolio';
+  const portfolioHref = compact ? '/mobile' : '/investments';
   const obligationsHref = compact ? '/obligations_mobile' : '/obligations';
 
   return (

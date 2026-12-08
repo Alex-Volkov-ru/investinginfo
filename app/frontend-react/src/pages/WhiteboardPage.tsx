@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Modal } from '../components/ui/Modal';
 import { AddCardModal } from '../components/whiteboard/AddCardModal';
 import { BoardCard } from '../components/whiteboard/BoardCard';
 import { BoardToolbar } from '../components/whiteboard/BoardToolbar';
@@ -488,10 +489,15 @@ const WhiteboardPage = () => {
       className={
         isMobileBoard
           ? 'flex flex-col min-h-0 whiteboard-mobile'
-          : '-mx-4 sm:-mx-6 lg:-mx-8 -my-8 flex flex-col min-h-[calc(100vh-4rem)]'
+          : 'flex min-w-0 flex-col min-h-[calc(100vh-4rem)]'
       }
     >
-      <div className={`flex flex-col gap-3 border-b-2 border-gray-300 dark:border-gray-700 bg-slate-100 dark:bg-gray-900 ${isMobileBoard ? 'p-3' : 'p-4 sm:p-6'}`}>
+      <div className={`flex flex-col gap-4 border-b border-gray-200/70 dark:border-white/10 bg-[#f5f5f7] dark:bg-[#101114] ${isMobileBoard ? 'p-3' : 'p-4 sm:p-6'}`}>
+        <div className="page-header !mb-0">
+          <p className="page-eyebrow">Пространство для идей</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Финансовая доска</h1>
+          <p className="page-description">Соберите план из доходов, расходов и заметок.</p>
+        </div>
         <WhiteboardHelp
           showBanner={showHelpBanner && !loading}
           showModal={showHelpModal}
@@ -552,7 +558,7 @@ const WhiteboardPage = () => {
           onResetExpenses={() => {
             setConfirmDialog({
               title: 'Сбросить карточки?',
-              message: 'Удалятся все доходы и расходы. Бюджет и зоны останутся.',
+              message: 'Все карточки доходов и расходов будут удалены с этой доски. Бюджет, зоны и рисунок останутся. Действие можно отменить кнопкой отмены или Ctrl+Z.',
               confirmText: 'Сбросить',
               onConfirm: () => {
                 commitChange(() =>
@@ -564,7 +570,7 @@ const WhiteboardPage = () => {
           }}
         />
         {!boardId && boardList.length === 0 && (
-          <div className="rounded-xl border-2 border-dashed border-primary-300 dark:border-primary-700 bg-primary-50/50 dark:bg-primary-900/10 p-6 text-center">
+          <div className="card empty-state !py-8">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Финансовая доска</h2>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 max-w-lg mx-auto">
               Визуально распределите бюджет: карточки доходов и расходов, зоны, рисунок. Можно начать с шаблона или пустой доски.
@@ -663,10 +669,11 @@ const WhiteboardPage = () => {
       />
 
       {showNewBoardModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-md p-6">
-            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">Новая доска</h3>
+        <Modal isOpen={showNewBoardModal} onClose={() => setShowNewBoardModal(false)} title="Новая доска" description="Отдельное пространство для нового финансового плана." className="max-w-md !rounded-[20px]">
+            <label htmlFor="new-board-name" className="mb-2 block text-sm font-medium">Название доски</label>
             <input
+              id="new-board-name"
+              autoFocus
               className="input mb-4"
               value={newBoardName}
               onChange={(e) => setNewBoardName(e.target.value)}
@@ -704,8 +711,7 @@ const WhiteboardPage = () => {
                 Создать
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {confirmDialog && (

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { format, getDay, getDaysInMonth } from 'date-fns';
 import { ru } from 'date-fns/locale';
-import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   adminService,
@@ -15,6 +14,7 @@ import {
 import { UserListItem } from '../../services/userService';
 import { MonthYearPicker } from '../MonthYearPicker';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { Modal } from '../ui/Modal';
 import {
   AdminDeleteBtn,
   AdminField,
@@ -231,7 +231,11 @@ export const AdminObligationsTab = ({ users }: Props) => {
   const weekdayLabels = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <div>
+        <h2 className="section-heading">Обязательства пользователей</h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400">Графики платежей, риски и шаблоны кредитов.</p>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthYearPicker value={monthYear} onChange={setMonthYear} />
         <button type="button" className="btn btn-secondary text-xs min-h-[44px]" onClick={() => void load()}>
@@ -452,7 +456,7 @@ export const AdminObligationsTab = ({ users }: Props) => {
         </AdminHelpHint>
         <AdminFormRow>
           <AdminField label="Название" className="flex-1 min-w-[120px]">
-            <input className={`${adminInputClass} admin-input-wide`} placeholder="Название" value={newTpl.title} onChange={(e) => setNewTpl({ ...newTpl, title: e.target.value })} />
+            <input className={`${adminInputClass} !w-full`} placeholder="Название" value={newTpl.title} onChange={(e) => setNewTpl({ ...newTpl, title: e.target.value })} />
           </AdminField>
           <AdminField label="Сумма">
             <input className={adminInputClass} placeholder="0" value={newTpl.total} onChange={(e) => setNewTpl({ ...newTpl, total: e.target.value })} />
@@ -492,7 +496,7 @@ export const AdminObligationsTab = ({ users }: Props) => {
         {templates.length > 0 && users.length > 0 && (
           <AdminFormRow>
             <AdminField label="Шаблон" className="flex-1">
-              <select className={`${adminSelectClass} admin-select-wide`} value={applyTpl} onChange={(e) => setApplyTpl(Number(e.target.value))}>
+              <select className={`${adminSelectClass} !w-full`} value={applyTpl} onChange={(e) => setApplyTpl(Number(e.target.value))}>
                 <option value={0}>Выберите шаблон...</option>
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>{t.title}</option>
@@ -500,7 +504,7 @@ export const AdminObligationsTab = ({ users }: Props) => {
               </select>
             </AdminField>
             <AdminField label="Пользователь" className="flex-1">
-              <select className={`${adminSelectClass} admin-select-wide`} value={applyUser} onChange={(e) => setApplyUser(Number(e.target.value))}>
+              <select className={`${adminSelectClass} !w-full`} value={applyUser} onChange={(e) => setApplyUser(Number(e.target.value))}>
                 <option value={0}>Выберите пользователя...</option>
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>{u.email}</option>
@@ -518,41 +522,20 @@ export const AdminObligationsTab = ({ users }: Props) => {
       </AdminSection>
 
       {selectedDay != null && heatmap && (
-        <div
-          className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4"
-          onClick={() => setSelectedDay(null)}
+        <Modal
+          isOpen
+          onClose={() => setSelectedDay(null)}
+          title={`Платежи на ${selectedDay} ${format(new Date(heatmap.year, heatmap.month - 1, selectedDay), 'MMMM yyyy', { locale: ru })}`}
+          description={`${dayPayments.length} платеж(ей) · ${dayPayments.reduce((s, p) => s + p.amount, 0).toLocaleString('ru-RU')} ₽`}
+          className="max-w-2xl !rounded-[20px]"
         >
-          <div
-            className="bg-white dark:bg-gray-800 w-full sm:max-w-2xl rounded-t-2xl sm:rounded-xl shadow-xl flex flex-col max-h-[90vh]"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-          >
-            <div className="flex items-start justify-between gap-3 px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                  Платежи на {selectedDay} {format(new Date(heatmap.year, heatmap.month - 1, selectedDay), 'MMMM yyyy', { locale: ru })}
-                </h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-                  {dayPayments.length} платеж(ей) ·{' '}
-                  {dayPayments.reduce((s, p) => s + p.amount, 0).toLocaleString('ru-RU')} ₽
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedDay(null)}
-                className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
-                aria-label="Закрыть"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto custom-scrollbar px-4 sm:px-6 py-3 space-y-3">
+            <div className="space-y-4">
               <div className="sticky top-0 z-10 bg-white dark:bg-gray-800 pb-3">
                 <input
                   type="search"
                   value={dayEmailFilter}
                   onChange={(e) => setDayEmailFilter(e.target.value)}
+                  aria-label="Фильтр платежей по email или названию"
                   placeholder="Фильтр по email или названию..."
                   className={`${adminInputClass} w-full`}
                 />
@@ -628,8 +611,7 @@ export const AdminObligationsTab = ({ users }: Props) => {
                 Закрыть
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       <ConfirmDialog

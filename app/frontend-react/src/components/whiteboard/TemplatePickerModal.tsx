@@ -1,4 +1,5 @@
 import { BOARD_TEMPLATES } from '../../lib/whiteboardTemplates';
+import { Modal } from '../ui/Modal';
 
 interface TemplatePickerModalProps {
   isOpen: boolean;
@@ -10,18 +11,14 @@ export function TemplatePickerModal({ isOpen, onClose, onSelect }: TemplatePicke
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg p-6 max-h-[85vh] overflow-y-auto custom-scrollbar">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-          Шаблон доски
-        </h3>
+    <Modal isOpen={isOpen} onClose={onClose} title="Шаблон доски" description="Готовый план для начала работы. Применение заменит текущие карточки, бюджет и зоны; действие можно отменить." className="max-w-lg !rounded-[20px]">
         <div className="space-y-3">
           {BOARD_TEMPLATES.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => onSelect(t.id)}
-              className="w-full text-left rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-primary-400 dark:hover:border-primary-500 p-4 transition-colors bg-gray-50 dark:bg-gray-900/50"
+              className="w-full text-left rounded-[20px] border border-gray-200 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 p-5 transition-colors bg-gray-50/60 dark:bg-gray-900/40"
             >
               <div className="font-semibold text-gray-900 dark:text-gray-100">{t.name}</div>
               <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">{t.description}</div>
@@ -34,7 +31,6 @@ export function TemplatePickerModal({ isOpen, onClose, onSelect }: TemplatePicke
         <button type="button" onClick={onClose} className="btn btn-secondary w-full mt-4">
           Отмена
         </button>
-      </div>
-    </div>
+    </Modal>
   );
 }

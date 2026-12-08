@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { X } from 'lucide-react';
+import { Modal } from '../ui/Modal';
 import { DatePicker } from '../DatePicker';
 import { adminService, AdminTransaction } from '../../services/adminService';
 import { UserListItem } from '../../services/userService';
@@ -75,25 +75,12 @@ export const AdminTransactionSearchModal = ({ isOpen, users, initialUserId, onCl
   if (!isOpen) return null;
 
   return (
-    <div className="admin-modal-overlay" onClick={onClose}>
-      <div className="admin-modal-panel" onClick={(e) => e.stopPropagation()}>
-        <div className="admin-modal-header">
-          <div>
-            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">Поиск транзакций клиента</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-              Все операции из бюджета пользователя. Можно искать по email, описанию, периоду и типу.
-            </p>
-          </div>
-          <button type="button" className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-200" onClick={onClose}>
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="admin-modal-body">
+    <Modal isOpen={isOpen} onClose={onClose} title="Поиск транзакций клиента" description="Все операции из бюджета пользователя. Поиск по email, описанию, периоду и типу." className="max-w-5xl !rounded-[20px]">
+        <div className="space-y-5">
           <AdminFormRow>
             <AdminField label="Пользователь" className="flex-1 min-w-[160px]">
               <select
-                className={`${adminSelectClass} admin-select-wide`}
+                className={`${adminSelectClass} !w-full`}
                 value={userId}
                 onChange={(e) => setUserId(e.target.value ? Number(e.target.value) : '')}
               >
@@ -131,6 +118,7 @@ export const AdminTransactionSearchModal = ({ isOpen, users, initialUserId, onCl
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               className={`${adminInputClass} flex-1`}
+              aria-label="Поиск транзакций по email или описанию"
               placeholder="Поиск по email или описанию..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -189,7 +177,6 @@ export const AdminTransactionSearchModal = ({ isOpen, users, initialUserId, onCl
             </AdminTableBody>
           </AdminTableWrap>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

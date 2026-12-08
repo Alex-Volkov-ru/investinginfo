@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Check } from 'lucide-react';
+import { Check } from '../LocalIcons';
 import {
   adminService,
   BudgetAnomaly,
@@ -107,7 +107,11 @@ export const AdminBudgetTab = ({ users }: Props) => {
   if (loading) return <AdminLoading />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <div>
+        <h2 className="section-heading">Бюджеты пользователей</h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400">Итоги текущего месяца, лимиты и поиск операций.</p>
+      </div>
       <div className="admin-mobile-stack">
         <AdminStatGrid
           items={[
@@ -237,13 +241,14 @@ export const AdminBudgetTab = ({ users }: Props) => {
             </select>
           </AdminField>
           <AdminField label="Название" className="flex-1 min-w-[140px]">
-            <input className={`${adminInputClass} admin-input-wide`} placeholder="Название" value={newTpl.name} onChange={(e) => setNewTpl({ ...newTpl, name: e.target.value })} />
+            <input className={`${adminInputClass} !w-full`} placeholder="Название" value={newTpl.name} onChange={(e) => setNewTpl({ ...newTpl, name: e.target.value })} />
           </AdminField>
           <AdminField label="Лимит">
             <input className={adminInputClass} placeholder="0" value={newTpl.monthly_limit} onChange={(e) => setNewTpl({ ...newTpl, monthly_limit: e.target.value })} />
           </AdminField>
           <button
             type="button"
+            aria-pressed={newTpl.apply_to_new_users}
             title="Новые пользователи получают эти шаблоны автоматически"
             onClick={() => setNewTpl({ ...newTpl, apply_to_new_users: !newTpl.apply_to_new_users })}
             className={`self-end pb-1 inline-flex items-center gap-1.5 text-xs ${
@@ -282,7 +287,7 @@ export const AdminBudgetTab = ({ users }: Props) => {
         {users.length > 0 && (
           <AdminFormRow>
             <AdminField label="Пользователь" className="flex-1">
-              <select className={`${adminSelectClass} admin-select-wide`} value={txUserId} onChange={(e) => setTxUserId(e.target.value ? Number(e.target.value) : '')}>
+              <select className={`${adminSelectClass} !w-full`} value={txUserId} onChange={(e) => setTxUserId(e.target.value ? Number(e.target.value) : '')}>
                 <option value="">Выберите пользователя...</option>
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>{u.email}</option>
@@ -311,7 +316,7 @@ export const AdminBudgetTab = ({ users }: Props) => {
         </AdminHelpHint>
         <AdminFormRow>
           <AdminField label="Пользователь A" className="flex-1">
-            <select className={`${adminSelectClass} admin-select-wide`} value={compareA} onChange={(e) => setCompareA(Number(e.target.value))}>
+            <select className={`${adminSelectClass} !w-full`} value={compareA} onChange={(e) => setCompareA(Number(e.target.value))}>
               <option value={0}>Выберите...</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>{u.email}</option>
@@ -319,7 +324,7 @@ export const AdminBudgetTab = ({ users }: Props) => {
             </select>
           </AdminField>
           <AdminField label="Пользователь B" className="flex-1">
-            <select className={`${adminSelectClass} admin-select-wide`} value={compareB} onChange={(e) => setCompareB(Number(e.target.value))}>
+            <select className={`${adminSelectClass} !w-full`} value={compareB} onChange={(e) => setCompareB(Number(e.target.value))}>
               <option value={0}>Выберите...</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>{u.email}</option>

@@ -75,7 +75,7 @@ export const PortfolioCharts: React.FC<PortfolioChartsProps> = ({
   // Данные для графика аллокации по классам
   const classLabels = Object.keys(classGroups);
   const classData = Object.values(classGroups);
-  const classColors = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b'];
+  const classColors = ['#007aff', '#34a88a', '#8e8e93', '#b39a71'];
 
   const allocationChartData: ChartData<'doughnut'> = {
     labels: classLabels,
@@ -106,8 +106,9 @@ export const PortfolioCharts: React.FC<PortfolioChartsProps> = ({
       {
         label: 'Стоимость (₽)',
         data: tickerValueData,
-        backgroundColor: '#3b82f6',
-        borderColor: '#2563eb',
+        backgroundColor: '#007aff',
+        borderColor: '#007aff',
+        borderRadius: 5,
         borderWidth: 1,
       },
     ],
@@ -127,8 +128,9 @@ export const PortfolioCharts: React.FC<PortfolioChartsProps> = ({
       {
         label: 'Количество',
         data: tickerQuantityData,
-        backgroundColor: '#8b5cf6',
-        borderColor: '#7c3aed',
+        backgroundColor: '#8e8e93',
+        borderColor: '#8e8e93',
+        borderRadius: 5,
         borderWidth: 1,
       },
     ],
@@ -140,7 +142,7 @@ export const PortfolioCharts: React.FC<PortfolioChartsProps> = ({
   const doughnutOptions: ChartOptions<'doughnut'> = {
     responsive: true,
     maintainAspectRatio: false,
-    cutout: '60%',
+    cutout: '72%',
     plugins: {
       legend: {
         display: false, // Убираем легенду
@@ -212,14 +214,13 @@ export const PortfolioCharts: React.FC<PortfolioChartsProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+    <div className="grid min-w-0 grid-cols-1 xl:grid-cols-3 gap-5">
       {/* Аллокация по классам */}
-      <div className="card">
-        <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-          Аллокация по классам
-        </h3>
+      <div className="card min-w-0">
+        <h2 className="section-heading text-base font-semibold text-gray-900 dark:text-gray-100">Структура портфеля</h2>
+        <p className="stat-note mt-1 mb-5">Распределение по классам активов</p>
         <div className="h-64 relative">
-          <Doughnut data={allocationChartData} options={doughnutOptions} />
+          <Doughnut role="img" aria-label="Распределение стоимости портфеля по классам активов" data={allocationChartData} options={doughnutOptions} />
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none" style={{ padding: '20%' }}>
             <div className="text-[10px] text-gray-600 dark:text-gray-400 mb-0.5">Всего</div>
             <div className="text-sm font-bold text-gray-900 dark:text-gray-100 text-center leading-none">
@@ -233,18 +234,30 @@ export const PortfolioCharts: React.FC<PortfolioChartsProps> = ({
             </div>
           </div>
         </div>
+        <ul className="mt-5 space-y-2" aria-label="Классы активов">
+          {classLabels.map((label, index) => (
+            <li key={label} className="flex items-center justify-between gap-3 text-sm">
+              <span className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: classColors[index % classColors.length] }} />
+                {label}
+              </span>
+              <span className="font-medium tabular-nums text-gray-900 dark:text-gray-100">
+                {classData[index].toLocaleString('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* Аллокация по тикерам (стоимость) */}
       <div className="card">
-        <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-          Аллокация по тикерам (стоимость)
-        </h3>
+        <h2 className="section-heading text-base font-semibold text-gray-900 dark:text-gray-100">Стоимость активов</h2>
+        <p className="stat-note mt-1 mb-5">До 10 инструментов в портфеле · ₽</p>
         <div className="h-64">
           {tickerLabels.length > 0 ? (
-            <Bar data={tickerValueChartData} options={barOptions} />
+            <Bar role="img" aria-label="Стоимость инструментов в рублях" data={tickerValueChartData} options={barOptions} />
           ) : (
-            <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
+            <div className="empty-state flex items-center justify-center h-full text-sm text-gray-500 dark:text-gray-400">
               Нет данных
             </div>
           )}
@@ -253,14 +266,13 @@ export const PortfolioCharts: React.FC<PortfolioChartsProps> = ({
 
       {/* Количество бумаг по тикерам */}
       <div className="card">
-        <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-          Количество бумаг по тикерам
-        </h3>
+        <h2 className="section-heading text-base font-semibold text-gray-900 dark:text-gray-100">Количество бумаг</h2>
+        <p className="stat-note mt-1 mb-5">Распределение по инструментам · шт.</p>
         <div className="h-64">
           {tickerLabels.length > 0 ? (
-            <Bar data={tickerQuantityChartData} options={barOptions} />
+            <Bar role="img" aria-label="Количество бумаг по инструментам" data={tickerQuantityChartData} options={barOptions} />
           ) : (
-            <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
+            <div className="empty-state flex items-center justify-center h-full text-sm text-gray-500 dark:text-gray-400">
               Нет данных
             </div>
           )}

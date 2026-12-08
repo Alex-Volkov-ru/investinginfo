@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Bell, RefreshCw } from 'lucide-react';
+import { useState, useEffect, useLayoutEffect, useRef, useId, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { Bell, RefreshCw } from './LocalIcons';
 import { Link } from 'react-router-dom';
 import { budgetService } from '../services/budgetService';
 import { UpcomingPayment } from '../types';
@@ -13,6 +14,49 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
   const [reminders, setReminders] = useState<UpcomingPayment[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dropdownId = useId();
+  const headingId = `${dropdownId}-heading`;
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, right: 12 });
+
+  useLayoutEffect(() => {
+    if (!showDropdown) return;
+    const updatePosition = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const header = trigger.closest('header')?.getBoundingClientRect();
+      setDropdownPosition({
+        top: (header?.bottom ?? rect.bottom) + 8,
+        right: Math.max(12, window.innerWidth - rect.right),
+      });
+    };
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [showDropdown]);
+
+  useEffect(() => {
+    if (!showDropdown) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowDropdown(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showDropdown]);
+
+  const dropdownStyle = {
+    top: `max(${dropdownPosition.top}px, env(safe-area-inset-top, 0px))`,
+    maxHeight: `calc(100dvh - ${dropdownPosition.top}px - max(12px, env(safe-area-inset-bottom, 0px)))`,
+    '--reminder-right': `${dropdownPosition.right}px`,
+  } as CSSProperties;
 
   useEffect(() => {
     loadReminders();
@@ -51,6 +95,11 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
     return (
       <div className="relative">
         <button
+          ref={triggerRef}
+          type="button"
+          aria-label="Напоминания о платежах"
+          aria-expanded={showDropdown}
+          aria-controls={showDropdown ? dropdownId : undefined}
           onClick={() => setShowDropdown(!showDropdown)}
           className="relative min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 rounded-lg transition-colors"
         >
@@ -66,15 +115,16 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
           )}
         </button>
 
-        {showDropdown && (
+        {showDropdown && createPortal(
           <>
             <div 
-              className="fixed inset-0 z-40" 
+              className="fixed inset-0 z-[100]"
+              aria-hidden="true"
               onClick={() => setShowDropdown(false)}
             />
-            <div className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1rem))] bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 z-50">
-              <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2">
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+            <div id={dropdownId} role="region" aria-labelledby={headingId} style={dropdownStyle} className="fixed left-3 right-3 w-auto max-w-none sm:left-auto sm:right-[var(--reminder-right)] sm:w-80 sm:max-w-[calc(100vw-24px)] flex flex-col overflow-hidden bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 z-[110]">
+              <div className="p-4 shrink-0 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2">
+                <h3 id={headingId} className="min-w-0 font-semibold text-gray-900 dark:text-gray-100">
                   Ближайшие платежи
                 </h3>
                 <button
@@ -88,7 +138,7 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
                   <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
                 </button>
               </div>
-              <div className="max-h-96 overflow-y-auto">
+              <div className="min-h-0 max-h-96 overflow-y-auto">
                 {reminders.length === 0 ? (
                   <div className="p-4 text-sm text-gray-500 dark:text-gray-400 text-center">
                     Нет ближайших платежей на 7 дней.
@@ -102,7 +152,7 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
                       }`}
                     >
                       <div className="flex justify-between items-start">
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0 [overflow-wrap:anywhere]">
                           <div className="font-medium text-gray-900 dark:text-gray-100">
                             {reminder.block_title}
                           </div>
@@ -135,7 +185,7 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
                     </div>
                   ))}
               </div>
-              <div className="p-3 border-t border-gray-200 dark:border-gray-700">
+              <div className="p-3 shrink-0 border-t border-gray-200 dark:border-gray-700">
                 <Link
                   to="/obligations_mobile"
                   className="text-sm text-primary-600 dark:text-primary-400 hover:underline"
@@ -145,7 +195,8 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
                 </Link>
               </div>
             </div>
-          </>
+          </>,
+          document.body
         )}
       </div>
     );
@@ -155,6 +206,11 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
   return (
     <div className="relative">
       <button
+        ref={triggerRef}
+        type="button"
+        aria-label="Напоминания о платежах"
+        aria-expanded={showDropdown}
+        aria-controls={showDropdown ? dropdownId : undefined}
         onClick={() => setShowDropdown(!showDropdown)}
         className="relative p-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
       >
@@ -170,15 +226,16 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
         )}
       </button>
 
-      {showDropdown && (
+      {showDropdown && createPortal(
         <>
           <div 
-            className="fixed inset-0 z-40" 
+            className="fixed inset-0 z-[100]"
+            aria-hidden="true"
             onClick={() => setShowDropdown(false)}
           />
-          <div className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1rem))] bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 z-50">
-            <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2">
-              <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+          <div id={dropdownId} role="region" aria-labelledby={headingId} style={dropdownStyle} className="fixed left-3 right-3 w-auto max-w-none sm:left-auto sm:right-[var(--reminder-right)] sm:w-80 sm:max-w-[calc(100vw-24px)] flex flex-col overflow-hidden bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 z-[110]">
+            <div className="p-4 shrink-0 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2">
+              <h3 id={headingId} className="min-w-0 font-semibold text-gray-900 dark:text-gray-100">
                 Ближайшие платежи
               </h3>
               <button
@@ -192,7 +249,7 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
                 <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
               </button>
             </div>
-            <div className="max-h-96 overflow-y-auto">
+            <div className="min-h-0 max-h-96 overflow-y-auto">
               {reminders.length === 0 ? (
                 <div className="p-4 text-sm text-gray-500 dark:text-gray-400 text-center">
                   Нет ближайших платежей на 7 дней.
@@ -206,7 +263,7 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
                     }`}
                   >
                     <div className="flex justify-between items-start">
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0 [overflow-wrap:anywhere]">
                         <div className="font-medium text-gray-900 dark:text-gray-100">
                           {reminder.block_title}
                         </div>
@@ -239,7 +296,7 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
                   </div>
                 ))}
             </div>
-            <div className="p-3 border-t border-gray-200 dark:border-gray-700">
+            <div className="p-3 shrink-0 border-t border-gray-200 dark:border-gray-700">
               <Link
                 to="/obligations"
                 className="text-sm text-primary-600 dark:text-primary-400 hover:underline"
@@ -249,7 +306,8 @@ export const PaymentReminders: React.FC<PaymentRemindersProps> = ({ isMobile = f
               </Link>
             </div>
           </div>
-        </>
+        </>,
+        document.body
       )}
     </div>
   );

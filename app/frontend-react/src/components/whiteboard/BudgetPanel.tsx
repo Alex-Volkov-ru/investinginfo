@@ -25,7 +25,7 @@ export function BudgetPanel({
     progress >= 100 ? 'bg-red-500' : progress >= 80 ? 'bg-amber-500' : 'bg-emerald-500';
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-md px-4 py-3" data-tour="whiteboard-budget-panel">
+    <div className="card flex flex-col gap-4 !p-4" data-tour="whiteboard-budget-panel">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
           <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2 text-sm font-medium text-gray-800 dark:text-gray-200">
@@ -79,7 +79,12 @@ export function BudgetPanel({
           <span>Расходы от плана (бюджет + доходы)</span>
           <span className="font-medium tabular-nums">{progress.toFixed(0)}%</span>
         </div>
-        <div className="h-2.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+        <div className="h-1.5 rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden"
+          role="progressbar"
+          aria-label="Расходы от плана"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}>
           <div
             className={`h-full rounded-full transition-all duration-300 ${progressColor}`}
             style={{ width: `${progress}%` }}

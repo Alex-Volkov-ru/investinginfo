@@ -1,288 +1,205 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { useTheme } from '../contexts/ThemeContext';
-import { format, parse, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isToday } from 'date-fns';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import {
+  addDays, addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format,
+  isSameDay, isSameMonth, isToday, isValid, parse, startOfMonth, startOfWeek,
+} from 'date-fns';
+import { ru } from 'date-fns/locale';
+import { BootstrapIcon } from './BootstrapIcon';
+import { Modal } from './ui/Modal';
 
 interface DatePickerProps {
-  value: string; // Format: "YYYY-MM-DD"
+  value: string; // YYYY-MM-DD
   onChange: (value: string) => void;
   className?: string;
   placeholder?: string;
+  id?: string;
+  label?: string;
+  disabled?: boolean;
 }
 
 const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-const months = [
-  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
-];
+const controlClass = 'flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] disabled:opacity-50';
+
+function readDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = parse(value, 'yyyy-MM-dd', new Date());
+  return isValid(date) ? date : null;
+}
 
 export const DatePicker: React.FC<DatePickerProps> = ({
-  value,
-  onChange,
-  className = '',
-  placeholder = 'дд.мм.гггг',
+  value, onChange, className = '', placeholder = 'дд.мм.гггг', id, label = 'Дата', disabled = false,
 }) => {
-  const { theme } = useTheme();
+  const generatedId = useId();
+  const inputId = id || generatedId;
   const [isOpen, setIsOpen] = useState(false);
-  const [currentMonth, setCurrentMonth] = useState<Date>(() => {
-    if (value) {
-      const date = parse(value, 'yyyy-MM-dd', new Date());
-      return isNaN(date.getTime()) ? new Date() : startOfMonth(date);
-    }
-    return startOfMonth(new Date());
-  });
+  const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(readDate(value) || new Date()));
+  const [focusedDate, setFocusedDate] = useState(() => readDate(value) || new Date());
   const [inputValue, setInputValue] = useState(() => {
-    if (value) {
-      const date = parse(value, 'yyyy-MM-dd', new Date());
-      if (!isNaN(date.getTime())) {
-        return format(date, 'dd.MM.yyyy');
-      }
-    }
-    return '';
+    const date = readDate(value);
+    return date ? format(date, 'dd.MM.yyyy') : '';
   });
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const dayRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node) &&
-        inputRef.current &&
-        !inputRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (value) {
-      const date = parse(value, 'yyyy-MM-dd', new Date());
-      if (!isNaN(date.getTime())) {
-        setInputValue(format(date, 'dd.MM.yyyy'));
-        setCurrentMonth(startOfMonth(date));
-      }
+    const date = readDate(value);
+    setInputValue(date ? format(date, 'dd.MM.yyyy') : '');
+    if (date) {
+      setCurrentMonth(startOfMonth(date));
+      setFocusedDate(date);
     }
   }, [value]);
 
-  const handleDateSelect = (date: Date) => {
-    const formatted = format(date, 'yyyy-MM-dd');
-    onChange(formatted);
+  useEffect(() => {
+    if (isOpen && (document.activeElement === document.body || document.activeElement?.hasAttribute('data-picker-cell'))) {
+      dayRef.current?.focus({ preventScroll: true });
+    }
+  }, [isOpen, focusedDate]);
+
+  const openCalendar = () => {
+    if (disabled) return;
+    const date = readDate(value) || new Date();
+    setCurrentMonth(startOfMonth(date));
+    setFocusedDate(date);
+    setIsOpen(true);
+  };
+  const selectDate = (date: Date) => {
+    onChange(format(date, 'yyyy-MM-dd'));
     setInputValue(format(date, 'dd.MM.yyyy'));
     setIsOpen(false);
   };
-
-  const handleMonthChange = (delta: number) => {
-    const newMonth = new Date(currentMonth);
-    newMonth.setMonth(currentMonth.getMonth() + delta);
-    setCurrentMonth(startOfMonth(newMonth));
+  const moveFocus = (date: Date) => {
+    setFocusedDate(date);
+    setCurrentMonth(startOfMonth(date));
   };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setInputValue(val);
-    
-    // Парсим введенное значение (dd.MM.yyyy или dd/MM/yyyy)
-    const cleaned = val.replace(/[^\d.]/g, '');
-    const parts = cleaned.split('.');
-    
-    if (parts.length === 3) {
-      const day = parseInt(parts[0]);
-      const month = parseInt(parts[1]) - 1;
-      const year = parseInt(parts[2]);
-      
-      if (!isNaN(day) && !isNaN(month) && !isNaN(year) && year >= 2000 && year <= 2100) {
-        const date = new Date(year, month, day);
-        if (date.getDate() === day && date.getMonth() === month && date.getFullYear() === year) {
-          const formatted = format(date, 'yyyy-MM-dd');
-          onChange(formatted);
-          setCurrentMonth(startOfMonth(date));
-        }
-      }
+  const onDayKeyDown = (event: KeyboardEvent<HTMLButtonElement>, day: Date) => {
+    let next: Date;
+    switch (event.key) {
+      case 'ArrowLeft': next = addDays(day, -1); break;
+      case 'ArrowRight': next = addDays(day, 1); break;
+      case 'ArrowUp': next = addDays(day, -7); break;
+      case 'ArrowDown': next = addDays(day, 7); break;
+      case 'Home': next = startOfWeek(day, { weekStartsOn: 1 }); break;
+      case 'End': next = endOfWeek(day, { weekStartsOn: 1 }); break;
+      case 'PageUp': next = addMonths(day, event.shiftKey ? -12 : -1); break;
+      case 'PageDown': next = addMonths(day, event.shiftKey ? 12 : 1); break;
+      default: return;
     }
+    event.preventDefault();
+    moveFocus(next);
   };
-
-  const handleInputBlur = () => {
-    // Восстанавливаем правильный формат при потере фокуса
-    if (value) {
-      const date = parse(value, 'yyyy-MM-dd', new Date());
-      if (!isNaN(date.getTime())) {
-        setInputValue(format(date, 'dd.MM.yyyy'));
-      }
-    } else {
-      setInputValue('');
-    }
-  };
-
-  const handleToday = () => {
-    const today = new Date();
-    handleDateSelect(today);
-  };
-
-  const handleClear = () => {
-    setInputValue('');
-    onChange('');
-    setIsOpen(false);
-  };
-
-  // Генерируем календарь для текущего месяца
-  const monthStart = startOfMonth(currentMonth);
-  const monthEnd = endOfMonth(currentMonth);
-  const calendarStart = new Date(monthStart);
-  // Начинаем с понедельника
-  const dayOfWeek = calendarStart.getDay();
-  const daysToSubtract = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-  calendarStart.setDate(calendarStart.getDate() - daysToSubtract);
-  
-  const calendarEnd = new Date(monthEnd);
-  const endDayOfWeek = calendarEnd.getDay();
-  const daysToAdd = endDayOfWeek === 0 ? 0 : 7 - endDayOfWeek;
-  calendarEnd.setDate(calendarEnd.getDate() + daysToAdd);
-
-  const days = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
-  const selectedDate = value ? parse(value, 'yyyy-MM-dd', new Date()) : null;
+  const selectedDate = readDate(value);
+  const days = eachDayOfInterval({
+    start: startOfWeek(startOfMonth(currentMonth), { weekStartsOn: 1 }),
+    end: endOfWeek(endOfMonth(currentMonth), { weekStartsOn: 1 }),
+  });
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={className}>
       <div className="relative">
         <input
           ref={inputRef}
+          id={inputId}
           type="text"
+          inputMode="numeric"
+          aria-label={label}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          disabled={disabled}
           value={inputValue}
-          onChange={handleInputChange}
-          onFocus={() => setIsOpen(true)}
-          onBlur={handleInputBlur}
+          onChange={(event) => {
+            const text = event.target.value;
+            setInputValue(text);
+            if (!text) { onChange(''); return; }
+            // Numeric mobile keyboards cannot enter separators; also accept ddMMyyyy.
+            if (!/^\d{8}$/.test(text) && !/^\d{2}[./]\d{2}[./]\d{4}$/.test(text)) return;
+            const date = parse(text.replace(/\//g, '.'), /^\d{8}$/.test(text) ? 'ddMMyyyy' : 'dd.MM.yyyy', new Date());
+            if (isValid(date) && date.getFullYear() >= 2000 && date.getFullYear() <= 2100) onChange(format(date, 'yyyy-MM-dd'));
+          }}
+          onBlur={() => {
+            const date = readDate(value);
+            setInputValue(date ? format(date, 'dd.MM.yyyy') : '');
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown') { event.preventDefault(); openCalendar(); }
+          }}
           placeholder={placeholder}
-          className="input pl-10 pr-10"
+          className="input w-full pl-12 pr-12"
         />
-        <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label={`Открыть календарь: ${label}`}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          onClick={openCalendar}
+          className={`absolute left-0 top-1/2 -translate-y-1/2 ${controlClass}`}
+        >
+          <span aria-hidden="true"><BootstrapIcon name="calendar3" size={18} /></span>
+        </button>
         {inputValue && (
           <button
-            onClick={handleClear}
-            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
             type="button"
+            disabled={disabled}
+            aria-label={`Очистить: ${label}`}
+            onClick={() => { setInputValue(''); onChange(''); inputRef.current?.focus(); }}
+            className={`absolute right-0 top-1/2 -translate-y-1/2 ${controlClass}`}
           >
-            <X className="h-4 w-4" />
+            <span aria-hidden="true"><BootstrapIcon name="x-lg" size={14} /></span>
           </button>
         )}
       </div>
-
-      {isOpen && (
-        <div
-          ref={dropdownRef}
-          className={`absolute top-full left-0 mt-2 z-[100] ${
-            theme === 'dark' ? 'bg-gray-800' : 'bg-white'
-          } rounded-lg shadow-xl border ${
-            theme === 'dark' ? 'border-gray-700' : 'border-gray-200'
-          } p-4 min-w-[280px]`}
-        >
-          {/* Month/Year Selector */}
-          <div className="flex items-center justify-between mb-4">
-            <button
-              onClick={() => handleMonthChange(-1)}
-              className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-              }`}
-              type="button"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              {months[currentMonth.getMonth()]} {currentMonth.getFullYear()}
-            </div>
-            <button
-              onClick={() => handleMonthChange(1)}
-              className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-              }`}
-              type="button"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
+      <Modal
+        isOpen={isOpen && !disabled}
+        onClose={() => setIsOpen(false)}
+        title={`Выберите дату: ${label}`}
+        className="max-w-sm"
+        initialFocusRef={dayRef}
+        footer={
+          <div className="flex items-center justify-between gap-3">
+            <button type="button" className="btn btn-secondary min-h-[44px]" onClick={() => setIsOpen(false)}>Отмена</button>
+            <button type="button" className="btn btn-primary min-h-[44px]" onClick={() => selectDate(new Date())}>Сегодня</button>
           </div>
-
-          {/* Week Days Header */}
-          <div className="grid grid-cols-7 gap-1 mb-2">
-            {weekDays.map((day) => (
-              <div
-                key={day}
-                className={`text-center text-xs font-medium py-2 ${
-                  theme === 'dark' ? 'text-gray-400' : 'text-gray-500'
-                }`}
-              >
-                {day}
-              </div>
-            ))}
-          </div>
-
-          {/* Calendar Grid */}
-          <div className="grid grid-cols-7 gap-1">
-            {days.map((day, index) => {
-              const isCurrentMonth = isSameMonth(day, currentMonth);
-              const isSelected = selectedDate && isSameDay(day, selectedDate);
-              const isTodayDate = isToday(day);
-              
-              return (
-                <button
-                  key={index}
-                  onClick={() => handleDateSelect(day)}
-                  className={`h-9 rounded text-sm transition-colors ${
-                    !isCurrentMonth
-                      ? `${
-                          theme === 'dark' ? 'text-gray-600' : 'text-gray-300'
-                        }`
-                      : isSelected
-                      ? 'bg-primary-600 text-white hover:bg-primary-700'
-                      : isTodayDate
-                      ? `${
-                          theme === 'dark'
-                            ? 'bg-primary-900/30 text-primary-300 border border-primary-600'
-                            : 'bg-primary-100 text-primary-700 border border-primary-600'
-                        } hover:bg-primary-200 dark:hover:bg-primary-900/50`
-                      : `${
-                          theme === 'dark'
-                            ? 'text-gray-300 hover:bg-gray-700'
-                            : 'text-gray-700 hover:bg-gray-100'
-                        }`
-                  }`}
-                  type="button"
-                >
-                  {format(day, 'd')}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Footer */}
-          <div className="flex justify-between items-center pt-3 mt-3 border-t border-gray-200 dark:border-gray-700">
-            <button
-              onClick={() => setIsOpen(false)}
-              className={`text-sm ${
-                theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-800'
-              }`}
-              type="button"
-            >
-              Закрыть
-            </button>
-            <button
-              onClick={handleToday}
-              className={`text-sm font-medium ${
-                theme === 'dark' ? 'text-primary-400 hover:text-primary-300' : 'text-primary-600 hover:text-primary-700'
-              }`}
-              type="button"
-            >
-              Сегодня
-            </button>
-          </div>
+        }
+      >
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <button type="button" aria-label="Предыдущий месяц" className={controlClass} onClick={() => moveFocus(addMonths(focusedDate, -1))}>
+            <span aria-hidden="true"><BootstrapIcon name="chevron-left" size={18} /></span>
+          </button>
+          <div className="font-semibold capitalize" aria-live="polite">{format(currentMonth, 'LLLL yyyy', { locale: ru })}</div>
+          <button type="button" aria-label="Следующий месяц" className={controlClass} onClick={() => moveFocus(addMonths(focusedDate, 1))}>
+            <span aria-hidden="true"><BootstrapIcon name="chevron-right" size={18} /></span>
+          </button>
         </div>
-      )}
+        <div className="mb-1 grid grid-cols-7 text-center text-xs text-[var(--text-secondary)]" aria-hidden="true">
+          {weekDays.map((day) => <span key={day} className="py-2">{day}</span>)}
+        </div>
+        <div className="grid grid-cols-7 gap-1" role="group" aria-label="Дни месяца">
+          {days.map((day) => {
+            const selected = Boolean(selectedDate && isSameDay(day, selectedDate));
+            const focused = isSameDay(day, focusedDate);
+            return (
+              <button
+                key={format(day, 'yyyy-MM-dd')}
+                ref={focused ? dayRef : undefined}
+                type="button"
+                data-picker-cell=""
+                tabIndex={focused ? 0 : -1}
+                aria-label={format(day, 'd MMMM yyyy', { locale: ru })}
+                aria-pressed={selected}
+                aria-current={isToday(day) ? 'date' : undefined}
+                onClick={() => selectDate(day)}
+                onKeyDown={(event) => onDayKeyDown(event, day)}
+                className={`h-11 rounded-xl text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${selected ? 'bg-[var(--accent)] text-white' : 'hover:bg-[var(--surface-secondary)]'} ${!selected && !isSameMonth(day, currentMonth) ? 'text-[var(--text-secondary)]' : ''} ${isToday(day) && !selected ? 'font-bold text-[var(--accent)]' : ''}`}
+              >
+                {format(day, 'd')}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-4 text-xs leading-relaxed text-[var(--text-secondary)]">Стрелки — выбор дня, Page Up / Page Down — месяц, Enter — подтвердить.</p>
+      </Modal>
     </div>
   );
 };
-

@@ -19,9 +19,10 @@ import {
   TrendingUp,
   Check,
   X,
-} from 'lucide-react';
+} from '../LocalIcons';
 import { useEffect, useState } from 'react';
 import { WhiteboardListItem } from '../../types';
+import { Tooltip } from '../ui/Tooltip';
 
 interface BoardToolbarProps {
   boardName: string;
@@ -97,43 +98,71 @@ export function BoardToolbar({
   const iconBtn = (active = false) =>
     `btn text-sm min-h-[44px] min-w-[44px] p-2 flex items-center justify-center ${active ? 'btn-primary' : 'btn-secondary'}`;
 
+  const undoButton = (
+    <button type="button" onClick={onUndo} aria-label="Отменить последнее действие" disabled={!canUndo} className={iconBtn()}>
+      <Undo2 className="h-4 w-4" />
+    </button>
+  );
+  const exportButton = (
+    <button type="button" onClick={onExport} aria-label="Экспортировать карточки в бюджет" disabled={!currentBoardId} className={iconBtn()}>
+      <Download className="h-4 w-4" />
+    </button>
+  );
+
   const secondaryActions = (
     <>
-      <button type="button" onClick={onUndo} disabled={!canUndo} className={iconBtn()} title="Отменить">
-        <Undo2 className="h-4 w-4" />
-      </button>
-      <button type="button" onClick={onExport} disabled={!currentBoardId} className={iconBtn()} title="В бюджет">
-        <Download className="h-4 w-4" />
-      </button>
-      <button type="button" onClick={onTemplate} className={iconBtn()} title="Шаблон">
-        <FilePlus className="h-4 w-4" />
-      </button>
-      <button type="button" onClick={onNewBoard} className={iconBtn()} title="Новая доска">
-        <Plus className="h-4 w-4" />
-      </button>
+      {canUndo ? (
+        <Tooltip content="Отменить последнее изменение доски — Cmd+Z на Mac или Ctrl+Z на Windows/Linux.">
+          {undoButton}
+        </Tooltip>
+      ) : undoButton}
+      {currentBoardId ? (
+        <Tooltip content="Перенести карточки сохранённой доски в бюджет. Каждый экспорт создаёт новые операции — повторный перенос может создать дубликаты.">
+          {exportButton}
+        </Tooltip>
+      ) : exportButton}
+      <Tooltip content="Выбрать шаблон: он заменит текущее содержимое доски.">
+        <button type="button" onClick={onTemplate} aria-label="Выбрать шаблон доски" className={iconBtn()}>
+          <FilePlus className="h-4 w-4" />
+        </button>
+      </Tooltip>
+      <Tooltip content="Создать новую доску для отдельного финансового плана.">
+        <button type="button" onClick={onNewBoard} aria-label="Новая доска" className={iconBtn()}>
+          <Plus className="h-4 w-4" />
+        </button>
+      </Tooltip>
       {!isMobile && (
         <>
-          <button type="button" onClick={onToggleZones} className={iconBtn(zonesVisible)} title="Зоны">
-            <Layers className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={onToggleDrawing} className={iconBtn(drawingEnabled)} title="Рисование">
-            <Paintbrush className="h-4 w-4" />
-          </button>
+          <Tooltip content={zonesVisible ? 'Скрыть зоны приоритетов на доске.' : 'Показать зоны, чтобы распределить карточки по приоритетам.'}>
+            <button type="button" onClick={onToggleZones} aria-label="Показать зоны приоритетов" aria-pressed={zonesVisible} className={iconBtn(zonesVisible)}>
+              <Layers className="h-4 w-4" />
+            </button>
+          </Tooltip>
+          <Tooltip content={drawingEnabled ? 'Выйти из рисования и вернуться к работе с карточками.' : 'Включить рисование поверх доски: кисть, ластик и очистка рисунка.'}>
+            <button type="button" onClick={onToggleDrawing} aria-label="Режим рисования" aria-pressed={drawingEnabled} className={iconBtn(drawingEnabled)}>
+              <Paintbrush className="h-4 w-4" />
+            </button>
+          </Tooltip>
         </>
       )}
-      <button type="button" onClick={onToggleGrid} className={`${iconBtn(gridMode)} ${isMobile ? 'hidden' : ''}`} title="Сетка">
-        {gridMode ? <Move className="h-4 w-4" /> : <Grid3x3 className="h-4 w-4" />}
-      </button>
-      <button type="button" onClick={onOpenHelp} className={iconBtn()} title="Справка">
-        <HelpCircle className="h-4 w-4" />
-      </button>
+      {!isMobile && (
+        <div className="segmented-control" role="group" aria-label="Режим доски">
+          <button type="button" onClick={() => gridMode && onToggleGrid()} className="segmented-item gap-1.5 inline-flex items-center" aria-pressed={!gridMode} data-active={!gridMode}><Move className="h-4 w-4" /> Свободно</button>
+          <button type="button" onClick={() => !gridMode && onToggleGrid()} className="segmented-item gap-1.5 inline-flex items-center" aria-pressed={gridMode} data-active={gridMode}><Grid3x3 className="h-4 w-4" /> Сетка</button>
+        </div>
+      )}
+      <Tooltip content="Запустить пошаговое обучение работе с доской.">
+        <button type="button" onClick={onOpenHelp} aria-label="Запустить обучение работе с доской" className={iconBtn()}>
+          <HelpCircle className="h-4 w-4" />
+        </button>
+      </Tooltip>
     </>
   );
 
   return (
-    <div className="flex flex-col gap-2" data-tour="whiteboard-toolbar">
+    <div className="card !p-4 flex flex-col gap-4" data-tour="whiteboard-toolbar">
       <div className="flex items-center justify-between gap-2 min-w-0">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
+        <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
           {editingName ? (
             <div className="flex items-center gap-1 min-w-0 flex-1">
               <input
@@ -152,33 +181,39 @@ export function BoardToolbar({
                 className="input py-1.5 text-base sm:text-lg font-bold min-w-0 flex-1"
                 aria-label="Название доски"
               />
-              <button type="button" onClick={commitName} className={iconBtn()} title="Сохранить название">
-                <Check className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNameDraft(boardName);
-                  setEditingName(false);
-                }}
-                className={iconBtn()}
-                title="Отмена"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <Tooltip content="Сохранить название доски. Можно также нажать Enter.">
+                <button type="button" onClick={commitName} className={iconBtn()} aria-label="Сохранить название">
+                  <Check className="h-4 w-4" />
+                </button>
+              </Tooltip>
+              <Tooltip content="Отменить переименование. Можно также нажать Escape.">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNameDraft(boardName);
+                    setEditingName(false);
+                  }}
+                  className={iconBtn()}
+                  aria-label="Отменить переименование"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </Tooltip>
             </div>
           ) : (
             <div className="flex items-center gap-1 min-w-0">
               <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100 truncate">{boardName}</h2>
               {onBoardNameChange && (
-                <button
-                  type="button"
-                  onClick={() => setEditingName(true)}
-                  className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700 shrink-0"
-                  title="Переименовать доску"
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
+                <Tooltip content="Переименовать доску." className="shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setEditingName(true)}
+                    className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700 shrink-0"
+                    aria-label="Переименовать доску"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                </Tooltip>
               )}
             </div>
           )}
@@ -202,6 +237,8 @@ export function BoardToolbar({
               e.stopPropagation();
               onToggleBoardPicker();
             }}
+            aria-label="Выбрать сохранённую доску"
+            aria-expanded={showBoardPicker}
             className="btn btn-secondary text-sm min-h-[44px] flex items-center gap-1 px-3"
           >
             <LayoutGrid className="h-4 w-4" />
@@ -210,7 +247,7 @@ export function BoardToolbar({
           </button>
           {showBoardPicker && (
             <div
-              className="absolute right-0 mt-1 w-[min(16rem,calc(100vw-2rem))] max-h-60 overflow-y-auto custom-scrollbar rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xl z-50 py-1"
+              className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-2rem))] max-h-64 overflow-y-auto custom-scrollbar rounded-[20px] bg-white dark:bg-gray-800 border border-gray-200/70 dark:border-white/10 shadow-xl z-50 p-2"
               onClick={(e) => e.stopPropagation()}
             >
               {boardList.length === 0 ? (
@@ -253,13 +290,13 @@ export function BoardToolbar({
 
         {isMobile ? (
           <div className="relative">
-            <button type="button" className={iconBtn()} onClick={() => setMoreOpen((v) => !v)} aria-label="Ещё">
+            <button type="button" className={iconBtn()} onClick={() => setMoreOpen((v) => !v)} aria-label="Дополнительные инструменты доски" aria-expanded={moreOpen}>
               <MoreHorizontal className="h-4 w-4" />
             </button>
             {moreOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setMoreOpen(false)} />
-                <div className="absolute right-0 mt-1 z-50 flex flex-wrap gap-1 p-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xl w-48">
+                <div className="absolute right-0 mt-2 z-50 flex flex-wrap gap-2 p-3 rounded-[20px] bg-white dark:bg-gray-800 border border-gray-200/70 dark:border-white/10 shadow-xl w-52">
                   {secondaryActions}
                 </div>
               </>

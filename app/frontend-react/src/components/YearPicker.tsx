@@ -1,6 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { useTheme } from '../contexts/ThemeContext';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { BootstrapIcon } from './BootstrapIcon';
+import { Modal } from './ui/Modal';
 
 interface YearPickerProps {
   value: number;
@@ -8,210 +9,138 @@ interface YearPickerProps {
   className?: string;
   minYear?: number;
   maxYear?: number;
+  id?: string;
+  label?: string;
+  disabled?: boolean;
 }
 
+const controlClass = 'flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] disabled:opacity-50';
+
 export const YearPicker: React.FC<YearPickerProps> = ({
-  value,
-  onChange,
-  className = '',
-  minYear = 2020,
-  maxYear = 2030,
+  value, onChange, className = '', minYear = 2020, maxYear = 2030, id, label = 'Год', disabled = false,
 }) => {
-  const { theme } = useTheme();
+  const generatedId = useId();
   const [isOpen, setIsOpen] = useState(false);
-  const [inputValue, setInputValue] = useState(value.toString());
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [inputValue, setInputValue] = useState(String(value));
+  const [focusedYear, setFocusedYear] = useState(() => Math.max(minYear, Math.min(maxYear, value)));
+  const yearRef = useRef<HTMLButtonElement>(null);
+  const clamp = (year: number) => Math.max(minYear, Math.min(maxYear, year));
 
   useEffect(() => {
-    setInputValue(value.toString());
-  }, [value]);
-
+    setInputValue(String(value));
+    setFocusedYear(Math.max(minYear, Math.min(maxYear, value)));
+  }, [value, minYear, maxYear]);
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node) &&
-        inputRef.current &&
-        !inputRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
+    if (isOpen && (document.activeElement === document.body || document.activeElement?.hasAttribute('data-picker-cell'))) {
+      yearRef.current?.focus({ preventScroll: true });
     }
-  }, [isOpen]);
+  }, [isOpen, focusedYear]);
 
-  const handleYearSelect = (year: number) => {
-    if (year >= minYear && year <= maxYear) {
-      onChange(year);
-      setInputValue(year.toString());
-      setIsOpen(false);
-    }
+  const openPicker = () => {
+    if (disabled) return;
+    setFocusedYear(clamp(value));
+    setIsOpen(true);
   };
-
-  const handleYearChange = (delta: number) => {
-    const newYear = value + delta;
-    if (newYear >= minYear && newYear <= maxYear) {
-      onChange(newYear);
-    }
+  const selectYear = (year: number) => {
+    if (year < minYear || year > maxYear) return;
+    onChange(year);
+    setInputValue(String(year));
+    setIsOpen(false);
   };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setInputValue(val);
-    
-    const year = parseInt(val);
-    if (!isNaN(year) && year >= minYear && year <= maxYear) {
-      onChange(year);
-    }
-  };
-
-  const handleInputBlur = () => {
-    setInputValue(value.toString());
-  };
-
-  const handleToday = () => {
-    const currentYear = new Date().getFullYear();
-    if (currentYear >= minYear && currentYear <= maxYear) {
-      handleYearSelect(currentYear);
-    }
-  };
-
-  const handleClear = () => {
-    const currentYear = new Date().getFullYear();
-    handleYearSelect(currentYear);
-  };
-
-  // Генерируем годы для сетки
-  const startYear = Math.max(minYear, value - 4);
-  const endYear = Math.min(maxYear, value + 4);
-  const years: number[] = [];
-  for (let y = startYear; y <= endYear; y++) {
-    years.push(y);
-  }
-
+  const startYear = minYear + Math.floor((focusedYear - minYear) / 12) * 12;
+  const endYear = Math.min(maxYear, startYear + 11);
+  const years = Array.from({ length: Math.max(0, endYear - startYear + 1) }, (_, index) => startYear + index);
   const currentYear = new Date().getFullYear();
+  const canReset = currentYear >= minYear && currentYear <= maxYear;
+  const onYearKeyDown = (event: KeyboardEvent<HTMLButtonElement>, year: number) => {
+    let next = year;
+    switch (event.key) {
+      case 'ArrowLeft': next--; break;
+      case 'ArrowRight': next++; break;
+      case 'ArrowUp': next -= 3; break;
+      case 'ArrowDown': next += 3; break;
+      case 'Home': next = startYear; break;
+      case 'End': next = endYear; break;
+      case 'PageUp': next -= 12; break;
+      case 'PageDown': next += 12; break;
+      default: return;
+    }
+    event.preventDefault();
+    setFocusedYear(clamp(next));
+  };
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={className}>
       <div className="relative">
         <input
-          ref={inputRef}
+          id={id || generatedId}
           type="text"
+          inputMode="numeric"
+          aria-label={label}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          disabled={disabled}
           value={inputValue}
-          onChange={handleInputChange}
-          onFocus={() => setIsOpen(true)}
-          onBlur={handleInputBlur}
+          onChange={(event) => {
+            const text = event.target.value;
+            setInputValue(text);
+            const year = Number(text);
+            if (/^\d+$/.test(text) && Number.isSafeInteger(year) && year >= minYear && year <= maxYear) onChange(year);
+          }}
+          onBlur={() => setInputValue(String(value))}
+          onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); openPicker(); } }}
           placeholder="Год"
-          className="input pl-10 pr-10 w-32"
+          className="input w-full min-w-0 pl-12 pr-12"
         />
-        <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-        {inputValue && (
-          <button
-            onClick={handleClear}
-            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-            type="button"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
+        <button type="button" disabled={disabled} aria-label={`Выбрать: ${label}`} aria-haspopup="dialog" aria-expanded={isOpen} onClick={openPicker} className={`absolute left-0 top-1/2 -translate-y-1/2 ${controlClass}`}>
+          <span aria-hidden="true"><BootstrapIcon name="calendar3" size={18} /></span>
+        </button>
+        <button type="button" disabled={disabled || !canReset} aria-label="Установить текущий год" onClick={() => selectYear(currentYear)} className={`absolute right-0 top-1/2 -translate-y-1/2 ${controlClass}`}>
+          <span aria-hidden="true"><BootstrapIcon name="arrow-counterclockwise" size={16} /></span>
+        </button>
       </div>
-
-      {isOpen && (
-        <div
-          ref={dropdownRef}
-          className={`absolute top-full left-0 mt-2 z-[100] ${
-            theme === 'dark' ? 'bg-gray-800' : 'bg-white'
-          } rounded-lg shadow-xl border ${
-            theme === 'dark' ? 'border-gray-700' : 'border-gray-200'
-          } p-4 min-w-[200px]`}
-        >
-          {/* Year Navigation */}
-          <div className="flex items-center justify-between mb-4">
-            <button
-              onClick={() => handleYearChange(-1)}
-              disabled={value <= minYear}
-              className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-              } ${value <= minYear ? 'opacity-50 cursor-not-allowed' : ''}`}
-              type="button"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              {value}
-            </div>
-            <button
-              onClick={() => handleYearChange(1)}
-              disabled={value >= maxYear}
-              className={`p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-              } ${value >= maxYear ? 'opacity-50 cursor-not-allowed' : ''}`}
-              type="button"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
+      <Modal
+        isOpen={isOpen && !disabled}
+        title={`Выберите: ${label}`}
+        onClose={() => setIsOpen(false)}
+        initialFocusRef={yearRef}
+        className="max-w-sm"
+        footer={
+          <div className="flex items-center justify-between gap-3">
+            <button type="button" className="btn btn-secondary min-h-[44px]" onClick={() => setIsOpen(false)}>Отмена</button>
+            <button type="button" className="btn btn-primary min-h-[44px]" disabled={!canReset} onClick={() => selectYear(currentYear)}>Текущий год</button>
           </div>
-
-          {/* Years Grid */}
-          <div className="grid grid-cols-3 gap-2 mb-4">
-            {years.map((year) => {
-              const isSelected = year === value;
-              const isCurrent = year === currentYear;
-              
-              return (
-                <button
-                  key={year}
-                  onClick={() => handleYearSelect(year)}
-                  className={`px-3 py-2 rounded text-sm font-medium transition-colors ${
-                    isSelected
-                      ? 'bg-primary-600 text-white'
-                      : isCurrent
-                      ? `bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 ${
-                          theme === 'dark' ? 'hover:bg-primary-900/50' : 'hover:bg-primary-200'
-                        }`
-                      : `${
-                          theme === 'dark'
-                            ? 'text-gray-300 hover:bg-gray-700'
-                            : 'text-gray-700 hover:bg-gray-100'
-                        }`
-                  }`}
-                  type="button"
-                >
-                  {year}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Footer */}
-          <div className="flex justify-between items-center pt-3 border-t border-gray-200 dark:border-gray-700">
-            <button
-              onClick={() => setIsOpen(false)}
-              className={`text-sm ${
-                theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-800'
-              }`}
-              type="button"
-            >
-              Закрыть
-            </button>
-            <button
-              onClick={handleToday}
-              className={`text-sm font-medium ${
-                theme === 'dark' ? 'text-primary-400 hover:text-primary-300' : 'text-primary-600 hover:text-primary-700'
-              }`}
-              type="button"
-            >
-              Текущий год
-            </button>
-          </div>
+        }
+      >
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <button type="button" disabled={startYear <= minYear} aria-label="Предыдущие годы" className={controlClass} onClick={() => setFocusedYear(clamp(focusedYear - 12))}>
+            <span aria-hidden="true"><BootstrapIcon name="chevron-left" size={18} /></span>
+          </button>
+          <div className="font-semibold" aria-live="polite">{startYear} — {endYear}</div>
+          <button type="button" disabled={endYear >= maxYear} aria-label="Следующие годы" className={controlClass} onClick={() => setFocusedYear(clamp(focusedYear + 12))}>
+            <span aria-hidden="true"><BootstrapIcon name="chevron-right" size={18} /></span>
+          </button>
         </div>
-      )}
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Годы">
+          {years.map((year) => (
+            <button
+              key={year}
+              ref={focusedYear === year ? yearRef : undefined}
+              type="button"
+              data-picker-cell=""
+              tabIndex={focusedYear === year ? 0 : -1}
+              aria-pressed={year === value}
+              aria-current={year === currentYear ? 'date' : undefined}
+              onClick={() => selectYear(year)}
+              onKeyDown={(event) => onYearKeyDown(event, year)}
+              className={`min-h-[44px] rounded-xl px-3 py-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${year === value ? 'bg-[var(--accent)] text-white' : 'hover:bg-[var(--surface-secondary)]'} ${year === currentYear && year !== value ? 'font-semibold text-[var(--accent)]' : ''}`}
+            >
+              {year}
+            </button>
+          ))}
+        </div>
+        <p className="mt-4 text-xs text-[var(--text-secondary)]">Стрелки — выбор года, Page Up / Page Down — предыдущие / следующие 12 лет.</p>
+      </Modal>
     </div>
   );
 };
-

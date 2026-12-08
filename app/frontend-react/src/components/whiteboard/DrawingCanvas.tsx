@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Eraser, Paintbrush, Trash2 } from 'lucide-react';
+import { Eraser, Paintbrush, Trash2 } from '../LocalIcons';
+import { Tooltip } from '../ui/Tooltip';
 
 interface DrawingCanvasProps {
   enabled: boolean;
@@ -118,45 +119,55 @@ export function DrawingCanvas({ enabled, canvasData, onChange }: DrawingCanvasPr
   if (!enabled) return null;
 
   return (
-    <div className="absolute inset-0 z-[1] flex flex-col pointer-events-none">
-      <div className="pointer-events-auto flex flex-wrap items-center gap-2 p-2 m-2 self-start rounded-lg bg-white/90 dark:bg-gray-900/90 backdrop-blur border border-gray-200 dark:border-gray-700 shadow-sm">
-        <button
-          type="button"
-          onClick={() => setTool('brush')}
-          className={`p-2 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center ${
-            tool === 'brush' ? 'bg-primary-100 dark:bg-primary-900 text-primary-700' : 'hover:bg-gray-100 dark:hover:bg-gray-800'
-          }`}
-          title="Кисть"
-        >
-          <Paintbrush className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setTool('eraser')}
-          className={`p-2 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center ${
-            tool === 'eraser' ? 'bg-primary-100 dark:bg-primary-900 text-primary-700' : 'hover:bg-gray-100 dark:hover:bg-gray-800'
-          }`}
-          title="Ластик"
-        >
-          <Eraser className="h-4 w-4" />
-        </button>
-        <input
-          type="range"
-          min={1}
-          max={12}
-          value={brushSize}
-          onChange={(e) => setBrushSize(Number(e.target.value))}
-          className="w-20 accent-primary-600"
-          title="Толщина кисти"
-        />
-        <button
-          type="button"
-          onClick={clearCanvas}
-          className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30 text-red-600 min-w-[44px] min-h-[44px] flex items-center justify-center"
-          title="Очистить"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
+    <div className="absolute inset-0 z-20 flex flex-col pointer-events-none">
+      <div className="relative z-10 pointer-events-auto flex flex-wrap items-center gap-2 p-2 m-2 self-start rounded-[20px] bg-white/95 dark:bg-gray-900/95 backdrop-blur border border-gray-200/70 dark:border-white/10 shadow-sm">
+        <Tooltip content="Кисть: рисовать поверх доски.">
+          <button
+            type="button"
+            aria-label="Кисть"
+            aria-pressed={tool === 'brush'}
+            onClick={() => setTool('brush')}
+            className={`p-2 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center ${
+              tool === 'brush' ? 'bg-primary-100 dark:bg-primary-900 text-primary-700' : 'hover:bg-gray-100 dark:hover:bg-gray-800'
+            }`}
+          >
+            <Paintbrush className="h-4 w-4" />
+          </button>
+        </Tooltip>
+        <Tooltip content="Ластик: стирать части рисунка, не затрагивая карточки.">
+          <button
+            type="button"
+            aria-label="Ластик"
+            aria-pressed={tool === 'eraser'}
+            onClick={() => setTool('eraser')}
+            className={`p-2 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center ${
+              tool === 'eraser' ? 'bg-primary-100 dark:bg-primary-900 text-primary-700' : 'hover:bg-gray-100 dark:hover:bg-gray-800'
+            }`}
+          >
+            <Eraser className="h-4 w-4" />
+          </button>
+        </Tooltip>
+        <Tooltip content="Толщина кисти. Ластик стирает область в три раза шире.">
+          <input
+            type="range"
+            min={1}
+            max={12}
+            value={brushSize}
+            onChange={(e) => setBrushSize(Number(e.target.value))}
+            className="w-20 accent-primary-600"
+            aria-label="Толщина кисти"
+          />
+        </Tooltip>
+        <Tooltip content="Удалить весь рисунок с доски. Карточки останутся.">
+          <button
+            type="button"
+            onClick={clearCanvas}
+            className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30 text-red-600 min-w-[44px] min-h-[44px] flex items-center justify-center"
+            aria-label="Очистить рисунок"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </Tooltip>
       </div>
       <div ref={containerRef} className="flex-1 pointer-events-auto">
         <canvas

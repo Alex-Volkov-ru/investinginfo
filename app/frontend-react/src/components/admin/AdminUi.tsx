@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 
 export const AdminHelpHint = ({ children }: { children: ReactNode }) => (
-  <div className="admin-help-hint">{children}</div>
+  <div className="surface-inset mx-4 mb-4 rounded-2xl p-4 text-sm leading-relaxed text-gray-600 dark:text-gray-400">{children}</div>
 );
 
 /* ── Секция с заголовком ── */
@@ -15,11 +15,11 @@ interface AdminSectionProps {
 }
 
 export const AdminSection = ({ title, subtitle, actions, children, className = '' }: AdminSectionProps) => (
-  <section className={`admin-section ${className}`}>
+  <section className={`admin-section !rounded-[20px] !border-gray-200/70 dark:!border-white/10 !shadow-none ${className}`}>
     <div className="admin-section-header">
       <div>
-        <h3 className="admin-section-title">{title}</h3>
-        {subtitle && <p className="admin-section-subtitle">{subtitle}</p>}
+        <h3 className="section-heading !mb-0">{title}</h3>
+        {subtitle && <p className="mt-1 text-sm leading-relaxed text-gray-500 dark:text-gray-400">{subtitle}</p>}
       </div>
       {actions && <div className="admin-section-actions">{actions}</div>}
     </div>
@@ -54,16 +54,16 @@ export const AdminTableBody = ({ children }: { children: ReactNode }) => (
 
 export const AdminEmptyRow = ({ colSpan, children = 'Нет данных' }: { colSpan: number; children?: ReactNode }) => (
   <tr>
-    <td colSpan={colSpan} className="admin-table-empty">
-      {children}
+    <td colSpan={colSpan} className="admin-table-empty !py-10">
+      <div className="empty-state !p-0 text-sm">{children}</div>
     </td>
   </tr>
 );
 
 /* ── Формы ── */
 
-export const adminInputClass = 'admin-input';
-export const adminSelectClass = 'admin-select';
+export const adminInputClass = 'input !min-h-[44px]';
+export const adminSelectClass = 'input !min-h-[44px]';
 
 interface AdminFieldProps {
   label: string;
@@ -72,8 +72,8 @@ interface AdminFieldProps {
 }
 
 export const AdminField = ({ label, children, className = '' }: AdminFieldProps) => (
-  <label className={`admin-field ${className}`}>
-    <span className="admin-field-label">{label}</span>
+  <label className={`admin-field flex-1 min-w-[140px] ${className}`}>
+    <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>
     {children}
   </label>
 );
@@ -91,11 +91,11 @@ interface StatItem {
 }
 
 export const AdminStatGrid = ({ items }: { items: StatItem[] }) => (
-  <div className="admin-stat-grid">
+  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1">
     {items.map((item) => (
-      <div key={item.label} className={`admin-stat-card admin-stat-${item.tone || 'default'}`}>
-        <div className="admin-stat-label">{item.label}</div>
-        <div className="admin-stat-value">{item.value}</div>
+      <div key={item.label} className="stat-card min-w-0 !p-4">
+        <div className="stat-label">{item.label}</div>
+        <div className={`mt-2 text-xl font-semibold tracking-tight tabular-nums break-words ${item.tone === 'red' ? 'text-red-600 dark:text-red-400' : item.tone === 'amber' ? 'text-amber-700 dark:text-amber-400' : item.tone === 'blue' ? 'text-blue-600 dark:text-blue-400' : item.tone === 'green' ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-900 dark:text-gray-100'}`}>{item.value}</div>
       </div>
     ))}
   </div>
@@ -124,7 +124,7 @@ export const AdminToolbar = ({ left, right }: { left?: ReactNode; right?: ReactN
 );
 
 export const AdminLoading = () => (
-  <div className="admin-loading">
+  <div className="admin-loading" role="status" aria-live="polite">
     <div className="admin-loading-spinner" />
     <span>Загрузка...</span>
   </div>

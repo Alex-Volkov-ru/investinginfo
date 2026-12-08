@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BootstrapIcon } from '../components/BootstrapIcon';
-import { AlertCircle, Calendar, Plus } from 'lucide-react';
-import 'bootstrap-icons/font/bootstrap-icons.css';
+import { AlertCircle, Calendar, Plus } from '../components/LocalIcons';
 import { budgetService } from '../services/budgetService';
 import { ObligationBlock, UpcomingPayment } from '../types';
 import toast from 'react-hot-toast';
@@ -9,6 +8,7 @@ import { format } from 'date-fns';
 import { ObligationChart } from '../components/ObligationChart';
 import { DatePicker } from '../components/DatePicker';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Modal } from '../components/ui/Modal';
 import { ObligationPaymentsPanel } from '../components/obligations/ObligationPaymentsPanel';
 import { estimatePaymentCount } from '../lib/obligationUtils';
 
@@ -192,8 +192,12 @@ const ObligationsPageMobile = () => {
   return (
     <div className="px-4 py-4 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Обязательства</h1>
+      <div className="page-header flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="page-eyebrow">Платежи и кредиты</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Обязательства</h1>
+          <p className="page-description">Графики и ближайшие платежи.</p>
+        </div>
         <button
           data-tour="obligations-add"
           onClick={() => {
@@ -201,7 +205,8 @@ const ObligationsPageMobile = () => {
             resetBlockForm();
             setShowBlockModal(true);
           }}
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-primary-600 text-white rounded-lg active:bg-primary-700"
+          aria-label="Добавить обязательство"
+          className="btn btn-primary min-w-[44px] min-h-[44px] !p-3"
         >
           <BootstrapIcon name="plus-lg" size={20} />
         </button>
@@ -227,8 +232,8 @@ const ObligationsPageMobile = () => {
                   : 'text-yellow-900 dark:text-yellow-100'
               }`}>
                 {upcomingPayments.some(p => p.is_urgent)
-                  ? '⚠️ Срочные платежи!'
-                  : '⏰ Ближайшие платежи'}
+                  ? 'Платежи требуют внимания'
+                  : 'Ближайшие платежи'}
               </h3>
               <div className="space-y-2">
                 {upcomingPayments.map((payment) => (
@@ -272,9 +277,9 @@ const ObligationsPageMobile = () => {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-3" data-tour="obligations-summary">
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow">
-          <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">Остаток</div>
-          <div className="text-xl font-bold text-gray-900 dark:text-gray-100">
+        <div className="stat-card min-w-0 !p-4">
+          <div className="stat-label">Остаток</div>
+          <div className="text-lg font-semibold tracking-tight tabular-nums break-words text-gray-900 dark:text-gray-100">
             {totals.totalBlocks.toLocaleString('ru-RU', {
               style: 'currency',
               currency: 'RUB',
@@ -282,9 +287,9 @@ const ObligationsPageMobile = () => {
             })}
           </div>
         </div>
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow">
-          <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">Оплачено</div>
-          <div className="text-xl font-bold text-green-600">
+        <div className="stat-card min-w-0 !p-4">
+          <div className="stat-label">Оплачено</div>
+          <div className="text-lg font-semibold tracking-tight tabular-nums break-words text-blue-600 dark:text-blue-400">
             {totals.paidBlocks.toLocaleString('ru-RU', {
               style: 'currency',
               currency: 'RUB',
@@ -299,7 +304,7 @@ const ObligationsPageMobile = () => {
         {loading ? (
           <div className="text-center py-8 text-gray-500 dark:text-gray-400">Загрузка...</div>
         ) : blocks.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow text-center">
+          <div className="card empty-state !py-10">
             <Calendar className="h-10 w-10 mx-auto text-primary-500 mb-3" />
             <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">Нет обязательств</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
@@ -312,7 +317,7 @@ const ObligationsPageMobile = () => {
           </div>
         ) : (
           blocks.map((block) => (
-              <div key={block.id} className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow">
+              <div key={block.id} className="card !p-4">
                 {/* Block Header */}
                 <div className="flex justify-between items-start mb-3">
                   <div className="flex-1 min-w-0">
@@ -343,12 +348,14 @@ const ObligationsPageMobile = () => {
                   <div className="flex space-x-2">
                     <button
                       onClick={() => openEditBlock(block)}
+                      aria-label={`Редактировать обязательство «${block.title}»`}
                       className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-600 dark:text-gray-400 active:bg-gray-100 dark:active:bg-gray-700 rounded-lg"
                     >
                       <BootstrapIcon name="pencil" size={18} />
                     </button>
                     <button
                       onClick={() => block.id && handleDeleteBlock(block.id)}
+                      aria-label={`Удалить обязательство «${block.title}»`}
                       className="min-w-[44px] min-h-[44px] flex items-center justify-center text-red-600 dark:text-red-400 active:bg-red-50 dark:active:bg-red-900/20 rounded-lg"
                     >
                       <BootstrapIcon name="trash" size={18} />
@@ -421,7 +428,7 @@ const ObligationsPageMobile = () => {
         <ConfirmDialog
           isOpen={showConfirmDialog}
           title="Удаление кредита"
-          message="Вы уверены, что хотите удалить этот кредит? Это действие нельзя отменить."
+          message="Кредит и весь его график платежей будут удалены безвозвратно. Восстановить их после удаления нельзя."
           onConfirm={() => {
             if (confirmAction) {
               confirmAction();
@@ -441,23 +448,13 @@ const ObligationsPageMobile = () => {
 
       {/* Add/Edit Block Modal */}
       {showBlockModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
-          <div className="bg-white dark:bg-gray-800 w-full rounded-t-xl p-4 pb-safe-bottom max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
-                {editingBlock ? 'Редактировать кредит' : 'Новый кредит'}
-              </h2>
-              <button
-                onClick={() => {
-                  setShowBlockModal(false);
-                  setEditingBlock(null);
-                  resetBlockForm();
-                }}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-500 dark:text-gray-400 active:bg-gray-100 dark:active:bg-gray-700 rounded-lg"
-              >
-                <BootstrapIcon name="x-lg" size={20} />
-              </button>
-            </div>
+        <Modal
+          isOpen={showBlockModal}
+          onClose={() => { setShowBlockModal(false); setEditingBlock(null); resetBlockForm(); }}
+          title={editingBlock ? 'Редактировать кредит' : 'Новое обязательство'}
+          description="Название и общая сумма обязательны."
+          className="max-w-lg !rounded-t-[20px] sm:!rounded-[20px]"
+        >
 
             <div className="space-y-4">
               <div>
@@ -466,6 +463,7 @@ const ObligationsPageMobile = () => {
                 </label>
                 <input
                   type="text"
+                  aria-label="Название обязательства"
                   value={editingBlock?.title || newBlock.title || ''}
                   onChange={(e) => {
                     if (editingBlock) {
@@ -474,7 +472,7 @@ const ObligationsPageMobile = () => {
                       setNewBlock({ ...newBlock, title: e.target.value });
                     }
                   }}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                  className="input min-h-[44px]"
                   placeholder="Название кредита"
                 />
               </div>
@@ -487,6 +485,7 @@ const ObligationsPageMobile = () => {
                   <input
                     type="number"
                     step="0.01"
+                    aria-label="Общая сумма кредита"
                     value={editingBlock?.total || newBlock.total || ''}
                     onChange={(e) => {
                       if (editingBlock) {
@@ -495,7 +494,7 @@ const ObligationsPageMobile = () => {
                         setNewBlock({ ...newBlock, total: parseFloat(e.target.value) || 0 });
                       }
                     }}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="input min-h-[44px]"
                   />
                 </div>
                 <div>
@@ -505,6 +504,7 @@ const ObligationsPageMobile = () => {
                   <input
                     type="number"
                     step="0.01"
+                    aria-label="Ежемесячный платёж"
                     value={editingBlock?.monthly || newBlock.monthly || ''}
                     onChange={(e) => {
                       if (editingBlock) {
@@ -513,7 +513,7 @@ const ObligationsPageMobile = () => {
                         setNewBlock({ ...newBlock, monthly: parseFloat(e.target.value) || 0 });
                       }
                     }}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="input min-h-[44px]"
                   />
                 </div>
               </div>
@@ -526,6 +526,7 @@ const ObligationsPageMobile = () => {
                   <input
                     type="number"
                     step="0.01"
+                    aria-label="Процентная ставка"
                     value={editingBlock?.rate || newBlock.rate || ''}
                     onChange={(e) => {
                       if (editingBlock) {
@@ -534,7 +535,7 @@ const ObligationsPageMobile = () => {
                         setNewBlock({ ...newBlock, rate: parseFloat(e.target.value) || 0 });
                       }
                     }}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="input min-h-[44px]"
                   />
                 </div>
                 <div>
@@ -545,6 +546,7 @@ const ObligationsPageMobile = () => {
                     type="number"
                     min="1"
                     max="31"
+                    aria-label="День ежемесячного платежа"
                     value={editingBlock?.due_day || newBlock.due_day || 15}
                     onChange={(e) => {
                       if (editingBlock) {
@@ -553,7 +555,7 @@ const ObligationsPageMobile = () => {
                         setNewBlock({ ...newBlock, due_day: parseInt(e.target.value) || 15 });
                       }
                     }}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="input min-h-[44px]"
                   />
                 </div>
               </div>
@@ -571,6 +573,7 @@ const ObligationsPageMobile = () => {
                   Дата выдачи
                 </label>
                 <DatePicker
+                  label="Дата выдачи кредита"
                   value={
                     editingBlock?.start_date
                       ? format(new Date(editingBlock.start_date), 'yyyy-MM-dd')
@@ -592,6 +595,7 @@ const ObligationsPageMobile = () => {
                   Следующий платеж
                 </label>
                 <DatePicker
+                  label="Дата следующего платежа"
                   value={
                     editingBlock?.next_payment
                       ? format(new Date(editingBlock.next_payment), 'yyyy-MM-dd')
@@ -613,6 +617,7 @@ const ObligationsPageMobile = () => {
                   Дата закрытия
                 </label>
                 <DatePicker
+                  label="Дата закрытия кредита"
                   value={
                     editingBlock?.close_date
                       ? format(new Date(editingBlock.close_date), 'yyyy-MM-dd')
@@ -634,6 +639,7 @@ const ObligationsPageMobile = () => {
                   Статус
                 </label>
                 <select
+                  aria-label="Статус обязательства"
                   value={editingBlock?.status || newBlock.status || 'Активный'}
                   onChange={(e) => {
                     if (editingBlock) {
@@ -642,7 +648,7 @@ const ObligationsPageMobile = () => {
                       setNewBlock({ ...newBlock, status: e.target.value });
                     }
                   }}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                  className="input min-h-[44px]"
                 >
                   <option value="Активный">Активный</option>
                   <option value="Просрочен">Просрочен</option>
@@ -655,6 +661,7 @@ const ObligationsPageMobile = () => {
                   Заметки
                 </label>
                 <textarea
+                  aria-label="Заметки об обязательстве"
                   value={editingBlock?.notes || newBlock.notes || ''}
                   onChange={(e) => {
                     if (editingBlock) {
@@ -663,7 +670,7 @@ const ObligationsPageMobile = () => {
                       setNewBlock({ ...newBlock, notes: e.target.value });
                     }
                   }}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                  className="input min-h-[44px]"
                   rows={3}
                   placeholder="Комментарий..."
                 />
@@ -676,20 +683,19 @@ const ObligationsPageMobile = () => {
                     setEditingBlock(null);
                     resetBlockForm();
                   }}
-                  className="flex-1 min-h-[44px] px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 active:bg-gray-50 dark:active:bg-gray-700"
+                  className="btn btn-secondary flex-1 min-h-[44px]"
                 >
                   Отмена
                 </button>
                 <button
                   onClick={editingBlock ? handleUpdateBlock : handleCreateBlock}
-                  className="flex-1 min-h-[44px] px-4 py-2 bg-primary-600 text-white rounded-lg active:bg-primary-700"
+                  className="btn btn-primary flex-1 min-h-[44px]"
                 >
                   {editingBlock ? 'Сохранить' : 'Создать'}
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

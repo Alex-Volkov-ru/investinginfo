@@ -579,89 +579,93 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
+      <div className="section-heading">
+        <h3 className="text-xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Год в цифрах</h3>
+        <p className="page-description mt-1">Итоги, привычки и динамика вашего бюджета.</p>
+      </div>
       {/* Key Metrics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card">
-          <div className="flex items-center justify-between">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="card stat-card min-w-0">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">Общий доход</div>
-              <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
+              <div className="stat-label text-sm text-gray-600 dark:text-gray-400">Общий доход</div>
+              <div className="stat-value text-2xl font-semibold tracking-tight tabular-nums break-words text-green-600 dark:text-green-400 mt-1">
                 {data.income_total.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB' })}
               </div>
-              <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              <div className="stat-note text-xs text-gray-500 dark:text-gray-400 mt-2">
                 Средний: {avgIncome.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })}
               </div>
             </div>
-            <BootstrapIcon name="arrow-up-circle" className="text-green-600 dark:text-green-400" size={32} />
+            <BootstrapIcon name="arrow-up-circle" className="text-green-600 dark:text-green-400" size={24} />
           </div>
         </div>
 
-        <div className="card">
-          <div className="flex items-center justify-between">
+        <div className="card stat-card min-w-0">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">Общий расход</div>
-              <div className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">
+              <div className="stat-label text-sm text-gray-600 dark:text-gray-400">Общий расход</div>
+              <div className="stat-value text-2xl font-semibold tracking-tight tabular-nums break-words text-red-600 dark:text-red-400 mt-1">
                 {data.expense_total.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB' })}
               </div>
-              <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              <div className="stat-note text-xs text-gray-500 dark:text-gray-400 mt-2">
                 Средний: {avgExpense.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })}
               </div>
             </div>
-            <BootstrapIcon name="arrow-down-circle" className="text-red-600 dark:text-red-400" size={32} />
+            <BootstrapIcon name="arrow-down-circle" className="text-red-600 dark:text-red-400" size={24} />
           </div>
         </div>
 
-        <div className="card">
-          <div className="flex items-center justify-between">
+        <div className="card stat-card min-w-0">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">Баланс</div>
-              <div className={`text-2xl font-bold mt-1 ${
+              <div className="stat-label text-sm text-gray-600 dark:text-gray-400">Баланс</div>
+              <div className={`stat-value text-2xl font-semibold tracking-tight tabular-nums break-words mt-1 ${
                 data.net_total >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
               }`}>
                 {data.net_total.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB' })}
               </div>
-              <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              <div className="stat-note text-xs text-gray-500 dark:text-gray-400 mt-2">
                 Средний: {avgNet.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })}
               </div>
             </div>
             {data.net_total >= 0 ? (
-              <BootstrapIcon name="graph-up-arrow" className="text-green-600 dark:text-green-400" size={32} />
+              <BootstrapIcon name="graph-up-arrow" className="text-green-600 dark:text-green-400" size={24} />
             ) : (
-              <BootstrapIcon name="graph-down-arrow" className="text-red-600 dark:text-red-400" size={32} />
+              <BootstrapIcon name="graph-down-arrow" className="text-red-600 dark:text-red-400" size={24} />
             )}
           </div>
         </div>
 
-        <div className="card">
-          <div className="flex items-center justify-between">
+        <div className="card stat-card min-w-0">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">Сбережения</div>
-              <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
+              <div className="stat-label text-sm text-gray-600 dark:text-gray-400">Сбережения</div>
+              <div className="stat-value text-2xl font-semibold tracking-tight tabular-nums break-words text-blue-600 dark:text-blue-400 mt-1">
                 {data.savings.toLocaleString('ru-RU', { style: 'currency', currency: 'RUB' })}
               </div>
-              <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              <div className="stat-note text-xs text-gray-500 dark:text-gray-400 mt-2">
                 {savingsRate.toFixed(1)}% от дохода
               </div>
             </div>
-            <BootstrapIcon name="piggy-bank" className="text-blue-600 dark:text-blue-400" size={32} />
+            <BootstrapIcon name="piggy-bank" className="text-blue-600 dark:text-blue-400" size={24} />
           </div>
         </div>
       </div>
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="card">
+        <div className="card min-w-0">
           <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100 flex items-center">
             <BootstrapIcon name="bar-chart" className="mr-2 flex-shrink-0" size={20} />
             Статистика
-            <div className="relative group ml-2">
+            <div className="relative group ml-2" tabIndex={0} role="note" aria-label="Справка о показателях">
               <BootstrapIcon 
                 name="info-circle" 
                 className="text-gray-400 dark:text-gray-500 cursor-help flex-shrink-0" 
                 size={16}
               />
-              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none z-50">
                 <strong>Статистика</strong> — показывает ключевые показатели за год: лучший и худший месяцы по балансу, 
                 количество месяцев с положительным балансом. Помогает оценить финансовую стабильность и выявить периоды наибольшей прибыльности.
                 <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
@@ -672,7 +676,7 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
           </h3>
           <div className="space-y-2">
             <div className="flex justify-between">
-              <span className="text-sm text-gray-600 dark:text-gray-400">Лучший месяц:</span>
+              <span className="stat-label text-sm text-gray-600 dark:text-gray-400">Лучший месяц:</span>
               <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
                 {monthNames[bestMonth.month - 1]} ({bestMonth.net.toLocaleString('ru-RU', {
                   style: 'currency',
@@ -682,7 +686,7 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm text-gray-600 dark:text-gray-400">Худший месяц:</span>
+              <span className="stat-label text-sm text-gray-600 dark:text-gray-400">Худший месяц:</span>
               <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
                 {monthNames[worstMonth.month - 1]} ({worstMonth.net.toLocaleString('ru-RU', {
                   style: 'currency',
@@ -692,7 +696,7 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm text-gray-600 dark:text-gray-400">Месяцев с профицитом:</span>
+              <span className="stat-label text-sm text-gray-600 dark:text-gray-400">Месяцев с профицитом:</span>
               <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
                 {data.monthly_data.filter((m) => m.net > 0).length} из 12
               </span>
@@ -700,17 +704,17 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
           </div>
         </div>
 
-        <div className="card">
+        <div className="card min-w-0">
           <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100 flex items-center">
             <BootstrapIcon name="pie-chart" className="mr-2 flex-shrink-0" size={20} />
             Аналитика
-            <div className="relative group ml-2">
+            <div className="relative group ml-2" tabIndex={0} role="note" aria-label="Справка о показателях">
               <BootstrapIcon 
                 name="info-circle" 
                 className="text-gray-400 dark:text-gray-500 cursor-help flex-shrink-0" 
                 size={16}
               />
-              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none z-50">
                 <strong>Аналитика</strong> — аналитические показатели: средние значения доходов и расходов в месяц, 
                 процент сбережений от общего дохода. Помогает понять финансовые привычки и эффективность управления бюджетом.
                 <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
@@ -721,7 +725,7 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
           </h3>
           <div className="space-y-2">
             <div className="flex justify-between">
-              <span className="text-sm text-gray-600 dark:text-gray-400">Средний доход/месяц:</span>
+              <span className="stat-label text-sm text-gray-600 dark:text-gray-400">Средний доход/месяц:</span>
               <span className="text-sm font-medium text-green-600 dark:text-green-400">
                 {avgIncome.toLocaleString('ru-RU', {
                   style: 'currency',
@@ -731,7 +735,7 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm text-gray-600 dark:text-gray-400">Средний расход/месяц:</span>
+              <span className="stat-label text-sm text-gray-600 dark:text-gray-400">Средний расход/месяц:</span>
               <span className="text-sm font-medium text-red-600 dark:text-red-400">
                 {avgExpense.toLocaleString('ru-RU', {
                   style: 'currency',
@@ -741,7 +745,7 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm text-gray-600 dark:text-gray-400">Процент сбережений:</span>
+              <span className="stat-label text-sm text-gray-600 dark:text-gray-400">Процент сбережений:</span>
               <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
                 {savingsRate.toFixed(1)}%
               </span>
@@ -750,22 +754,44 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
         </div>
       </div>
 
+      {onMonthClick && (
+        <div className="card min-w-0">
+          <div className="section-heading mb-3">
+            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">Перейти к месяцу</h3>
+            <p className="stat-note mt-1">Откройте транзакции или выберите месяц на графике.</p>
+          </div>
+          <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Транзакции по месяцам">
+            {data.monthly_data.map((month) => (
+              <button
+                key={month.month}
+                type="button"
+                className="btn btn-secondary min-h-[44px] shrink-0"
+                onClick={() => onMonthClick(month.month)}
+                aria-label={`Открыть транзакции: ${monthNames[month.month - 1]}`}
+              >
+                {monthNames[month.month - 1]}
+              </button>
+            ))}
+          </nav>
+        </div>
+      )}
+
       {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid min-w-0 grid-cols-1 xl:grid-cols-2 gap-5 sm:gap-6">
         {/* График 1: Динамика доходов и расходов */}
-        <div className="card">
+        <div className="card min-w-0">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+            <h3 className="section-heading text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1">
               <BootstrapIcon name="graph-up" className="mr-2 flex-shrink-0" size={20} />
               Динамика доходов и расходов
             </h3>
-            <div className="relative group">
+            <div className="relative group" tabIndex={0} role="note" aria-label="Справка о графике">
               <BootstrapIcon 
                 name="info-circle" 
                 className="text-gray-400 dark:text-gray-500 cursor-help flex-shrink-0" 
                 size={16}
               />
-              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none z-50">
                 Показывает изменение доходов и расходов по месяцам в виде двух линий. 
                 Позволяет увидеть тренды, сезонность и периоды роста или снижения финансовых показателей.
                 <div className="absolute top-full right-4 -mt-1">
@@ -775,24 +801,24 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
             </div>
           </div>
           <div className="h-64">
-            <Line data={monthlyTrendData} options={monthlyTrendOptions} />
+            <Line role="img" aria-label="Динамика доходов и расходов по месяцам" data={monthlyTrendData} options={monthlyTrendOptions} />
           </div>
         </div>
 
         {/* График 2: Сравнение по месяцам */}
-        <div className="card">
+        <div className="card min-w-0">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+            <h3 className="section-heading text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1">
               <BootstrapIcon name="bar-chart-steps" className="mr-2 flex-shrink-0" size={20} />
               Сравнение по месяцам
             </h3>
-            <div className="relative group">
+            <div className="relative group" tabIndex={0} role="note" aria-label="Справка о графике">
               <BootstrapIcon 
                 name="info-circle" 
                 className="text-gray-400 dark:text-gray-500 cursor-help flex-shrink-0" 
                 size={16}
               />
-              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none z-50">
                 Сравнивает доходы и расходы по каждому месяцу в виде столбцов. 
                 Наглядно показывает, в какие месяцы был профицит (доходы больше расходов) или дефицит бюджета.
                 <div className="absolute top-full right-4 -mt-1">
@@ -802,24 +828,24 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
             </div>
           </div>
           <div className="h-64">
-            <Bar data={monthlyComparisonData} options={monthlyComparisonOptions} />
+            <Bar role="img" aria-label="Сравнение доходов и расходов по месяцам" data={monthlyComparisonData} options={monthlyComparisonOptions} />
           </div>
         </div>
 
         {/* График 3: Доходы по категориям */}
-        <div className="card">
+        <div className="card min-w-0">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+            <h3 className="section-heading text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1">
               <BootstrapIcon name="pie-chart" className="mr-2 flex-shrink-0" size={20} />
               Доходы по категориям
             </h3>
-            <div className="relative group">
+            <div className="relative group" tabIndex={0} role="note" aria-label="Справка о графике">
               <BootstrapIcon 
                 name="info-circle" 
                 className="text-gray-400 dark:text-gray-500 cursor-help flex-shrink-0" 
                 size={16}
               />
-              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none z-50">
                 Круговая диаграмма показывает распределение доходов по категориям за год. 
                 Позволяет увидеть, какие источники дохода приносят больше всего средств и какова их доля в общем доходе.
                 <div className="absolute top-full right-4 -mt-1">
@@ -828,11 +854,11 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
               </div>
             </div>
           </div>
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="flex-1 h-64 overflow-hidden">
-              <Doughnut data={incomeCategoryData} options={incomeCategoryOptions} />
+          <div className="flex flex-col 2xl:flex-row gap-4">
+            <div className="flex-1 min-w-0 h-64 overflow-hidden">
+              <Doughnut role="img" aria-label="Распределение доходов по категориям" data={incomeCategoryData} options={incomeCategoryOptions} />
             </div>
-            <div className="flex-shrink-0 lg:w-48">
+            <div className="flex-shrink-0 2xl:w-48">
               <ul className="space-y-2">
                 {incomeLegendItems.map((item, index) => (
                   <li key={index} className="flex items-center space-x-2">
@@ -840,9 +866,14 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
                       className="w-3 h-3 rounded-full flex-shrink-0"
                       style={{ backgroundColor: item.color }}
                     />
-                    <span className="text-sm text-gray-700 dark:text-gray-300 flex-1">
+                    <button
+                      type="button"
+                      className="min-h-[44px] text-left text-sm text-gray-700 dark:text-gray-300 flex-1 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#007aff]"
+                      aria-pressed={selectedCategory === item.name}
+                      onClick={() => { setSelectedCategory(item.name); onCategoryClick?.(item.name, 'income'); }}
+                    >
                       {item.name}: {item.percentage}%
-                    </span>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -851,19 +882,19 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
         </div>
 
         {/* График 4: Расходы по категориям */}
-        <div className="card">
+        <div className="card min-w-0">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+            <h3 className="section-heading text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1">
               <BootstrapIcon name="pie-chart-fill" className="mr-2 flex-shrink-0" size={20} />
               Расходы по категориям
             </h3>
-            <div className="relative group">
+            <div className="relative group" tabIndex={0} role="note" aria-label="Справка о графике">
               <BootstrapIcon 
                 name="info-circle" 
                 className="text-gray-400 dark:text-gray-500 cursor-help flex-shrink-0" 
                 size={16}
               />
-              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none z-50">
                 Круговая диаграмма показывает распределение расходов по категориям за год. 
                 Помогает понять, на что тратится больше всего денег и какие категории расходов занимают наибольшую долю в бюджете.
                 <div className="absolute top-full right-4 -mt-1">
@@ -872,11 +903,11 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
               </div>
             </div>
           </div>
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="flex-1 h-64 overflow-hidden">
-              <Doughnut data={expenseCategoryData} options={expenseCategoryOptions} />
+          <div className="flex flex-col 2xl:flex-row gap-4">
+            <div className="flex-1 min-w-0 h-64 overflow-hidden">
+              <Doughnut role="img" aria-label="Распределение расходов по категориям" data={expenseCategoryData} options={expenseCategoryOptions} />
             </div>
-            <div className="flex-shrink-0 lg:w-48">
+            <div className="flex-shrink-0 2xl:w-48">
               <ul className="space-y-2">
                 {expenseLegendItems.map((item, index) => (
                   <li key={index} className="flex items-center space-x-2">
@@ -884,9 +915,14 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
                       className="w-3 h-3 rounded-full flex-shrink-0"
                       style={{ backgroundColor: item.color }}
                     />
-                    <span className="text-sm text-gray-700 dark:text-gray-300 flex-1">
+                    <button
+                      type="button"
+                      className="min-h-[44px] text-left text-sm text-gray-700 dark:text-gray-300 flex-1 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#007aff]"
+                      aria-pressed={selectedCategory === item.name}
+                      onClick={() => { setSelectedCategory(item.name); onCategoryClick?.(item.name, 'expense'); }}
+                    >
                       {item.name}: {item.percentage}%
-                    </span>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -895,19 +931,19 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
         </div>
 
         {/* График 5: Топ-10 категорий расходов */}
-        <div className="card">
+        <div className="card min-w-0">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+            <h3 className="section-heading text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1">
               <BootstrapIcon name="arrow-up-circle" className="mr-2 flex-shrink-0" size={20} />
               Топ-10 категорий расходов
             </h3>
-            <div className="relative group">
+            <div className="relative group" tabIndex={0} role="note" aria-label="Справка о графике">
               <BootstrapIcon 
                 name="info-circle" 
                 className="text-gray-400 dark:text-gray-500 cursor-help flex-shrink-0" 
                 size={16}
               />
-              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none z-50">
                 Горизонтальный график показывает 10 категорий расходов, отсортированных по сумме затрат. 
                 Помогает быстро определить самые затратные статьи бюджета и найти возможности для оптимизации расходов.
                 <div className="absolute top-full right-4 -mt-1">
@@ -917,24 +953,24 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
             </div>
           </div>
           <div className="h-80">
-            <Bar data={topExpensesData} options={topExpensesOptions} />
+            <Bar role="img" aria-label="Десять крупнейших категорий расходов" data={topExpensesData} options={topExpensesOptions} />
           </div>
         </div>
 
         {/* График 6: Топ-10 категорий доходов */}
-        <div className="card">
+        <div className="card min-w-0">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+            <h3 className="section-heading text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1">
               <BootstrapIcon name="arrow-down-circle" className="mr-2 flex-shrink-0" size={20} />
               Топ-10 категорий доходов
             </h3>
-            <div className="relative group">
+            <div className="relative group" tabIndex={0} role="note" aria-label="Справка о графике">
               <BootstrapIcon 
                 name="info-circle" 
                 className="text-gray-400 dark:text-gray-500 cursor-help flex-shrink-0" 
                 size={16}
               />
-              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none z-50">
                 Горизонтальный график показывает 10 категорий доходов, отсортированных по сумме поступлений. 
                 Помогает определить основные источники дохода и их вклад в общий финансовый результат.
                 <div className="absolute top-full right-4 -mt-1">
@@ -944,24 +980,24 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
             </div>
           </div>
           <div className="h-80">
-            <Bar data={topIncomeData} options={topIncomeOptions} />
+            <Bar role="img" aria-label="Десять крупнейших категорий доходов" data={topIncomeData} options={topIncomeOptions} />
           </div>
         </div>
 
         {/* График 7: Динамика сбережений */}
-        <div className="card">
+        <div className="card min-w-0">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+            <h3 className="section-heading text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1">
               <BootstrapIcon name="piggy-bank" className="mr-2 flex-shrink-0" size={20} />
               Динамика сбережений
             </h3>
-            <div className="relative group">
+            <div className="relative group" tabIndex={0} role="note" aria-label="Справка о графике">
               <BootstrapIcon 
                 name="info-circle" 
                 className="text-gray-400 dark:text-gray-500 cursor-help flex-shrink-0" 
                 size={16}
               />
-              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none z-50">
                 Показывает изменение суммы сбережений по месяцам. 
                 Помогает отслеживать прогресс накоплений и оценить эффективность стратегии сбережений в течение года.
                 <div className="absolute top-full right-4 -mt-1">
@@ -971,24 +1007,24 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
             </div>
           </div>
           <div className="h-64">
-            <Line data={savingsTrendData} options={savingsTrendOptions} />
+            <Line role="img" aria-label="Динамика сбережений по месяцам" data={savingsTrendData} options={savingsTrendOptions} />
           </div>
         </div>
 
         {/* График 8: Баланс по месяцам */}
-        <div className="card">
+        <div className="card min-w-0">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+            <h3 className="section-heading text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1">
               <BootstrapIcon name="balance-scale" className="mr-2 flex-shrink-0" size={20} />
               Баланс по месяцам
             </h3>
-            <div className="relative group">
+            <div className="relative group" tabIndex={0} role="note" aria-label="Справка о графике">
               <BootstrapIcon 
                 name="info-circle" 
                 className="text-gray-400 dark:text-gray-500 cursor-help flex-shrink-0" 
                 size={16}
               />
-              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+              <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none z-50">
                 Показывает разницу между доходами и расходами (баланс) по каждому месяцу. 
                 Положительные значения означают профицит, отрицательные — дефицит бюджета. 
                 Помогает оценить финансовую стабильность и выявить проблемные периоды.
@@ -999,13 +1035,13 @@ export const YearDashboard: React.FC<YearDashboardProps> = ({
             </div>
           </div>
           <div className="h-64">
-            <Line data={balanceTrendData} options={balanceTrendOptions} />
+            <Line role="img" aria-label="Баланс по месяцам" data={balanceTrendData} options={balanceTrendOptions} />
           </div>
         </div>
       </div>
 
       {selectedCategory && (
-        <div className="card bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-800">
+        <div className="card border border-gray-200 dark:border-gray-700" role="status">
           <p className="text-sm text-gray-700 dark:text-gray-300">
             Выбрана категория: <strong>{selectedCategory}</strong>. Кликните на график, чтобы увидеть детали.
           </p>

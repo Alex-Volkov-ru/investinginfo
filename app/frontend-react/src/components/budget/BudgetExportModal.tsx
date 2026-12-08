@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { format, lastDayOfMonth, parseISO, subMonths } from 'date-fns';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { format, isValid, lastDayOfMonth, parseISO, subMonths } from 'date-fns';
 import { MonthYearPicker } from '../MonthYearPicker';
 import { DatePicker } from '../DatePicker';
+import { Modal } from '../ui/Modal';
 
 type ExportMode = 'month' | 'range';
 
@@ -13,162 +14,132 @@ interface BudgetExportModalProps {
 }
 
 function monthBounds(monthValue: string): { from: string; to: string } {
-  const [year, month] = monthValue.split('-').map(Number);
-  const from = format(new Date(year, month - 1, 1), 'yyyy-MM-dd');
-  const to = format(lastDayOfMonth(new Date(year, month - 1, 1)), 'yyyy-MM-dd');
-  return { from, to };
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthValue)) return { from: '', to: '' };
+  const date = parseISO(`${monthValue}-01`);
+  if (!isValid(date)) return { from: '', to: '' };
+  return { from: format(date, 'yyyy-MM-dd'), to: format(lastDayOfMonth(date), 'yyyy-MM-dd') };
 }
 
-export function BudgetExportModal({
-  isOpen,
-  defaultMonth,
-  onClose,
-  onExport,
-}: BudgetExportModalProps) {
+function validDate(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && isValid(parseISO(value));
+}
+
+export function BudgetExportModal({ isOpen, defaultMonth, onClose, onExport }: BudgetExportModalProps) {
+  const formId = useId();
+  const monthId = useId();
+  const fromId = useId();
+  const toId = useId();
   const [mode, setMode] = useState<ExportMode>('month');
   const [monthValue, setMonthValue] = useState(defaultMonth);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const submitting = useRef(false);
+  const baseMonth = monthBounds(defaultMonth).from ? defaultMonth : format(new Date(), 'yyyy-MM');
 
   useEffect(() => {
     if (!isOpen) return;
     setMode('month');
-    setMonthValue(defaultMonth);
-    const bounds = monthBounds(defaultMonth);
+    setMonthValue(baseMonth);
+    const bounds = monthBounds(baseMonth);
     setDateFrom(bounds.from);
     setDateTo(bounds.to);
-  }, [isOpen, defaultMonth]);
+    setError('');
+  }, [isOpen, baseMonth]);
 
-  const previewPeriod = useMemo(() => {
-    if (mode === 'month') {
-      const bounds = monthBounds(monthValue);
-      return { from: bounds.from, to: bounds.to };
-    }
-    return { from: dateFrom, to: dateTo };
-  }, [mode, monthValue, dateFrom, dateTo]);
-
-  const isValidRange =
-    mode === 'month' ||
-    (Boolean(dateFrom) && Boolean(dateTo) && dateFrom <= dateTo);
-
-  if (!isOpen) return null;
+  const previewPeriod = useMemo(() => mode === 'month' ? monthBounds(monthValue) : { from: dateFrom, to: dateTo }, [mode, monthValue, dateFrom, dateTo]);
+  const hasDates = validDate(previewPeriod.from) && validDate(previewPeriod.to);
+  const isValidRange = hasDates && previewPeriod.from <= previewPeriod.to;
 
   const applyPreset = (preset: 'current' | 'previous') => {
-    const base = preset === 'previous' ? subMonths(parseISO(`${defaultMonth}-01`), 1) : parseISO(`${defaultMonth}-01`);
-    const value = format(base, 'yyyy-MM');
+    const base = parseISO(`${baseMonth}-01`);
+    const value = format(preset === 'previous' ? subMonths(base, 1) : base, 'yyyy-MM');
     setMonthValue(value);
     const bounds = monthBounds(value);
     setDateFrom(bounds.from);
     setDateTo(bounds.to);
   };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isValidRange) return;
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!isValidRange || submitting.current) return;
+    submitting.current = true;
     setLoading(true);
+    setError('');
     try {
       await onExport(previewPeriod.from, previewPeriod.to);
       onClose();
+    } catch {
+      setError('Не удалось выгрузить данные. Попробуйте ещё раз.');
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
-      <div
-        className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg p-6"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">
-          Экспорт в Excel
-        </h3>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-5">
-          Выберите период для выгрузки доходов и расходов.
-        </p>
-
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
-          <div>
-            <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Период выгрузки</label>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => setMode('month')}
-                className={`btn btn-sm flex-1 min-h-[44px] sm:min-h-0 ${mode === 'month' ? 'btn-primary' : 'btn-outline'}`}
-              >
-                По месяцу
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('range')}
-                className={`btn btn-sm flex-1 min-h-[44px] sm:min-h-0 ${mode === 'range' ? 'btn-primary' : 'btn-outline'}`}
-              >
-                Произвольный период
-              </button>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Экспорт в Excel"
+      description="Выберите период для выгрузки доходов и расходов."
+      busy={loading}
+      footer={
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button type="button" className="btn btn-secondary min-h-[44px]" onClick={onClose} disabled={loading}>Отмена</button>
+          <button type="submit" form={formId} className="btn btn-primary min-h-[44px]" disabled={loading || !isValidRange}>
+            {loading ? 'Выгрузка…' : 'Выгрузить Excel'}
+          </button>
+        </div>
+      }
+    >
+      <form id={formId} onSubmit={(event) => void handleSubmit(event)} className="space-y-5">
+        <fieldset disabled={loading} className="min-w-0 space-y-5">
+          <fieldset>
+            <legend className="mb-2 text-xs font-medium text-[var(--text-secondary)]">Период выгрузки</legend>
+            <div className="flex gap-1 rounded-2xl bg-[var(--surface-secondary)] p-1">
+              <button type="button" aria-pressed={mode === 'month'} onClick={() => setMode('month')} className={`btn flex-1 min-h-[44px] ${mode === 'month' ? 'btn-primary' : 'btn-secondary'}`}>По месяцу</button>
+              <button type="button" aria-pressed={mode === 'range'} onClick={() => setMode('range')} className={`btn flex-1 min-h-[44px] ${mode === 'range' ? 'btn-primary' : 'btn-secondary'}`}>Произвольный период</button>
             </div>
-          </div>
-
-          {mode === 'month' && (
+          </fieldset>
+          {mode === 'month' ? (
             <div className="space-y-3">
-              <MonthYearPicker value={monthValue} onChange={setMonthValue} />
+              <div>
+                <label htmlFor={monthId} className="mb-1 block text-xs text-[var(--text-secondary)]">Месяц выгрузки</label>
+                <MonthYearPicker id={monthId} label="Месяц выгрузки" value={monthValue} onChange={setMonthValue} disabled={loading} />
+              </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn btn-secondary text-xs" onClick={() => applyPreset('current')}>
-                  Текущий на странице
-                </button>
-                <button type="button" className="btn btn-secondary text-xs" onClick={() => applyPreset('previous')}>
-                  Прошлый месяц
-                </button>
+                <button type="button" className="btn btn-secondary min-h-[44px] text-xs" onClick={() => applyPreset('current')}>Текущий на странице</button>
+                <button type="button" className="btn btn-secondary min-h-[44px] text-xs" onClick={() => applyPreset('previous')}>Прошлый месяц</button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor={fromId} className="mb-1 block text-xs text-[var(--text-secondary)]">С</label>
+                <DatePicker id={fromId} label="Дата начала периода" value={dateFrom} onChange={setDateFrom} className="w-full" disabled={loading} />
+              </div>
+              <div>
+                <label htmlFor={toId} className="mb-1 block text-xs text-[var(--text-secondary)]">По</label>
+                <DatePicker id={toId} label="Дата окончания периода" value={dateTo} onChange={setDateTo} className="w-full" disabled={loading} />
               </div>
             </div>
           )}
-
-          {mode === 'range' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs text-gray-500 mb-1">С</label>
-                <DatePicker
-                  value={dateFrom}
-                  onChange={(value) => setDateFrom(value || '')}
-                  className="w-full"
-                  placeholder="дд.мм.гггг"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-gray-500 mb-1">По</label>
-                <DatePicker
-                  value={dateTo}
-                  onChange={(value) => setDateTo(value || '')}
-                  className="w-full"
-                  placeholder="дд.мм.гггг"
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 px-3 py-2 text-sm text-gray-600 dark:text-gray-300">
-            Период:{' '}
-            <span className="font-medium text-gray-900 dark:text-gray-100">
-              {previewPeriod.from && previewPeriod.to
-                ? `${format(parseISO(previewPeriod.from), 'dd.MM.yyyy')} — ${format(parseISO(previewPeriod.to), 'dd.MM.yyyy')}`
-                : '—'}
-            </span>
-          </div>
-
-          {!isValidRange && mode === 'range' && (
-            <p className="text-sm text-red-600">Дата начала должна быть не позже даты окончания.</p>
-          )}
-
-          <div className="flex justify-end gap-2 pt-1">
-            <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>
-              Отмена
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={loading || !isValidRange}>
-              {loading ? 'Выгрузка…' : 'Выгрузить Excel'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </fieldset>
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--text-secondary)]" aria-live="polite">
+          Период:{' '}
+          <span className="font-medium text-[var(--text)]">
+            {hasDates ? `${format(parseISO(previewPeriod.from), 'dd.MM.yyyy')} — ${format(parseISO(previewPeriod.to), 'dd.MM.yyyy')}` : '—'}
+          </span>
+        </div>
+        {!isValidRange && (
+          <p role="status" className="text-sm text-[var(--text-secondary)]">
+            {hasDates ? 'Дата начала должна быть не позже даты окончания.' : mode === 'month' ? 'Выберите месяц выгрузки.' : 'Укажите дату начала и окончания.'}
+          </p>
+        )}
+        {error && <p role="alert" className="text-sm text-[var(--text)]">{error}</p>}
+        {loading && <p role="status" className="text-sm text-[var(--text-secondary)]">Подготовка файла Excel…</p>}
+      </form>
+    </Modal>
   );
 }

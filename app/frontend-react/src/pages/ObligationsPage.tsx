@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Trash2, Edit2, AlertCircle, Calendar } from 'lucide-react';
+import { Plus, Trash2, Edit2, AlertCircle, Calendar } from '../components/LocalIcons';
 import { budgetService } from '../services/budgetService';
 import { ObligationBlock, UpcomingPayment } from '../types';
 import toast from 'react-hot-toast';
@@ -7,6 +7,7 @@ import { format } from 'date-fns';
 import { ObligationChart } from '../components/ObligationChart';
 import { DatePicker } from '../components/DatePicker';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Modal } from '../components/ui/Modal';
 import { ObligationPaymentsPanel } from '../components/obligations/ObligationPaymentsPanel';
 import { estimatePaymentCount } from '../lib/obligationUtils';
 
@@ -192,8 +193,12 @@ const ObligationsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Обязательства</h1>
+      <div className="page-header flex flex-wrap justify-between items-start gap-4">
+        <div>
+          <p className="page-eyebrow">Платежи и кредиты</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Обязательства</h1>
+          <p className="page-description">Остаток долга, графики и ближайшие платежи — под контролем.</p>
+        </div>
         <button
           data-tour="obligations-add"
           onClick={() => {
@@ -210,7 +215,7 @@ const ObligationsPage = () => {
 
       {/* Баннер с напоминаниями */}
       {upcomingPayments.length > 0 && (
-        <div className={`rounded-lg p-4 mb-4 border-l-4 ${
+        <div className={`rounded-[20px] p-4 border ${
           upcomingPayments.some(p => p.is_urgent)
             ? 'bg-red-50 dark:bg-red-900/20 border-red-500'
             : 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-500'
@@ -228,8 +233,8 @@ const ObligationsPage = () => {
                   : 'text-yellow-900 dark:text-yellow-100'
               }`}>
                 {upcomingPayments.some(p => p.is_urgent)
-                  ? '⚠️ Срочные платежи!'
-                  : '⏰ Ближайшие платежи'}
+                  ? 'Платежи требуют внимания'
+                  : 'Ближайшие платежи'}
               </h3>
               <div className="space-y-2">
                 {upcomingPayments.map((payment) => (
@@ -272,23 +277,25 @@ const ObligationsPage = () => {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4" data-tour="obligations-summary">
-        <div className="card">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Остаток по кредитам</div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-1">
+        <div className="stat-card">
+          <div className="stat-label">Остаток по кредитам</div>
+          <div className="stat-value tabular-nums">
             {totals.totalBlocks.toLocaleString('ru-RU', {
               style: 'currency',
               currency: 'RUB',
             })}
           </div>
+          <p className="stat-note">По активным обязательствам</p>
         </div>
-        <div className="card">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Оплачено по кредитам</div>
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
+        <div className="stat-card">
+          <div className="stat-label">Оплачено по кредитам</div>
+          <div className="stat-value !text-blue-600 dark:!text-blue-400 tabular-nums">
             {totals.paidBlocks.toLocaleString('ru-RU', {
               style: 'currency',
               currency: 'RUB',
             })}
           </div>
+          <p className="stat-note">По активным обязательствам</p>
         </div>
       </div>
 
@@ -297,7 +304,7 @@ const ObligationsPage = () => {
         {loading ? (
           <div className="text-center py-8 text-gray-500 dark:text-gray-400">Загрузка...</div>
         ) : blocks.length === 0 ? (
-          <div className="card text-center py-10 px-4">
+          <div className="card empty-state !py-12">
             <Calendar className="h-10 w-10 mx-auto text-primary-500 mb-3" />
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Нет обязательств</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 max-w-md mx-auto">
@@ -340,12 +347,14 @@ const ObligationsPage = () => {
                   <div className="flex space-x-2">
                     <button
                       onClick={() => openEditBlock(block)}
+                      aria-label={`Редактировать обязательство «${block.title}»`}
                       className="p-2 text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
                     >
                       <Edit2 className="h-5 w-5" />
                     </button>
                     <button
                       onClick={() => block.id && handleDeleteBlock(block.id)}
+                      aria-label={`Удалить обязательство «${block.title}»`}
                       className="p-2 text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
                     >
                       <Trash2 className="h-5 w-5" />
@@ -353,7 +362,7 @@ const ObligationsPage = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-4">
+                <div className="surface-inset rounded-2xl p-4 grid grid-cols-1 lg:grid-cols-2 gap-6 mb-4">
                   {/* График */}
                   <div>
                     <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">График оплаты</h4>
@@ -417,7 +426,7 @@ const ObligationsPage = () => {
       <ConfirmDialog
         isOpen={showConfirmDialog}
         title="Удаление кредита"
-        message="Вы уверены, что хотите удалить этот кредит? Это действие нельзя отменить."
+        message="Кредит и весь его график платежей будут удалены безвозвратно. Восстановить их после удаления нельзя."
         onConfirm={() => {
           if (confirmAction) {
             confirmAction();
@@ -436,16 +445,19 @@ const ObligationsPage = () => {
 
       {/* Add/Edit Block Modal */}
       {showBlockModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">
-              {editingBlock ? 'Редактировать кредит' : 'Новый кредит'}
-            </h3>
+        <Modal
+          isOpen={showBlockModal}
+          onClose={() => { setShowBlockModal(false); setEditingBlock(null); resetBlockForm(); }}
+          title={editingBlock ? 'Редактировать кредит' : 'Новое обязательство'}
+          description="Укажите параметры кредита. Название и общая сумма обязательны."
+          className="max-w-2xl !rounded-[20px]"
+        >
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Название</label>
                 <input
                   type="text"
+                  aria-label="Название обязательства"
                   value={editingBlock?.title || newBlock.title || ''}
                   onChange={(e) => {
                     if (editingBlock) {
@@ -464,6 +476,7 @@ const ObligationsPage = () => {
                   <input
                     type="number"
                     step="0.01"
+                    aria-label="Общая сумма кредита"
                     value={editingBlock?.total || newBlock.total || ''}
                     onChange={(e) => {
                       if (editingBlock) {
@@ -480,6 +493,7 @@ const ObligationsPage = () => {
                   <input
                     type="number"
                     step="0.01"
+                    aria-label="Ежемесячный платёж"
                     value={editingBlock?.monthly || newBlock.monthly || ''}
                     onChange={(e) => {
                       if (editingBlock) {
@@ -498,6 +512,7 @@ const ObligationsPage = () => {
                   <input
                     type="number"
                     step="0.01"
+                    aria-label="Процентная ставка"
                     value={editingBlock?.rate || newBlock.rate || ''}
                     onChange={(e) => {
                       if (editingBlock) {
@@ -515,6 +530,7 @@ const ObligationsPage = () => {
                     type="number"
                     min="1"
                     max="31"
+                    aria-label="День ежемесячного платежа"
                     value={editingBlock?.due_day || newBlock.due_day || 15}
                     onChange={(e) => {
                       if (editingBlock) {
@@ -539,6 +555,7 @@ const ObligationsPage = () => {
                   Дата выдачи (начало начисления)
                 </label>
                 <DatePicker
+                  label="Дата выдачи кредита"
                   value={
                     editingBlock?.start_date
                       ? format(new Date(editingBlock.start_date), 'yyyy-MM-dd')
@@ -559,6 +576,7 @@ const ObligationsPage = () => {
                   Следующий платёж
                 </label>
                 <DatePicker
+                  label="Дата следующего платежа"
                   value={
                     editingBlock?.next_payment
                       ? format(new Date(editingBlock.next_payment), 'yyyy-MM-dd')
@@ -579,6 +597,7 @@ const ObligationsPage = () => {
                   Дата закрытия
                 </label>
                 <DatePicker
+                  label="Дата закрытия кредита"
                   value={
                     editingBlock?.close_date
                       ? format(new Date(editingBlock.close_date), 'yyyy-MM-dd')
@@ -597,6 +616,7 @@ const ObligationsPage = () => {
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Статус</label>
                 <select
+                  aria-label="Статус обязательства"
                   value={editingBlock?.status || newBlock.status || 'Активный'}
                   onChange={(e) => {
                     if (editingBlock) {
@@ -615,6 +635,7 @@ const ObligationsPage = () => {
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Заметки</label>
                 <textarea
+                  aria-label="Заметки об обязательстве"
                   value={editingBlock?.notes || newBlock.notes || ''}
                   onChange={(e) => {
                     if (editingBlock) {
@@ -647,8 +668,7 @@ const ObligationsPage = () => {
                 {editingBlock ? 'Сохранить' : 'Создать'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

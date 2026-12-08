@@ -157,8 +157,8 @@ export const IncomeExpenseCharts: React.FC<ChartsProps> = ({ incomeData, expense
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {/* Доходы */}
-      <div className="card">
-        <div className="flex items-center justify-between mb-6">
+      <div className="card min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100">
             Доходы по категориям
           </h3>
@@ -176,11 +176,11 @@ export const IncomeExpenseCharts: React.FC<ChartsProps> = ({ incomeData, expense
             <p className="text-gray-500 dark:text-gray-400">Нет данных</p>
           </div>
         ) : (
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 h-96 min-h-[400px]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="relative w-full min-w-0 h-96 min-h-[400px]">
               <Doughnut data={incomeChartData} options={chartOptions} />
             </div>
-            <div className="flex-shrink-0 md:w-48">
+            <div className="w-full min-w-0">
               <ul className="space-y-3">
                 {incomeLegendItems.map((item, index) => {
                   const maxLabelLength = 20;
@@ -193,7 +193,7 @@ export const IncomeExpenseCharts: React.FC<ChartsProps> = ({ incomeData, expense
                         className="w-3 h-3 rounded-full flex-shrink-0"
                         style={{ backgroundColor: item.color }}
                       />
-                      <span className="text-sm text-gray-700 dark:text-gray-300 flex-1">
+                      <span className="min-w-0 [overflow-wrap:anywhere] text-sm text-gray-700 dark:text-gray-300 flex-1">
                         {truncatedLabel} ({item.percentage}%)
                       </span>
                     </li>
@@ -206,8 +206,8 @@ export const IncomeExpenseCharts: React.FC<ChartsProps> = ({ incomeData, expense
       </div>
 
       {/* Расходы */}
-      <div className="card">
-        <div className="flex items-center justify-between mb-6">
+      <div className="card min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100">
             Расходы по категориям
           </h3>
@@ -225,11 +225,11 @@ export const IncomeExpenseCharts: React.FC<ChartsProps> = ({ incomeData, expense
             <p className="text-gray-500 dark:text-gray-400">Нет данных</p>
           </div>
         ) : (
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 h-96 min-h-[400px]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="relative w-full min-w-0 h-96 min-h-[400px]">
               <Doughnut data={expenseChartData} options={chartOptions} />
             </div>
-            <div className="flex-shrink-0 md:w-48">
+            <div className="w-full min-w-0">
               <ul className="space-y-3">
                 {expenseLegendItems.map((item, index) => {
                   const maxLabelLength = 20;
@@ -242,7 +242,7 @@ export const IncomeExpenseCharts: React.FC<ChartsProps> = ({ incomeData, expense
                         className="w-3 h-3 rounded-full flex-shrink-0"
                         style={{ backgroundColor: item.color }}
                       />
-                      <span className="text-sm text-gray-700 dark:text-gray-300 flex-1">
+                      <span className="min-w-0 [overflow-wrap:anywhere] text-sm text-gray-700 dark:text-gray-300 flex-1">
                         {truncatedLabel} ({item.percentage}%)
                       </span>
                     </li>
